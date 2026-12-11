@@ -1,0 +1,19 @@
+{
+  "_ornek": true,
+  "shop": {"slug": "ornek-donerci", "name": "Örnek Dönerci"},
+  "mandate": {
+    "version": 1,
+    "items": [
+      {"name": "tavuk döner dürüm", "price": "180", "stock": "var"},
+      {"name": "et döner dürüm", "price": "240", "stock": "az"},
+      {"name": "kuru fasulye", "price": "150", "stock": "bitti"},
+      {"name": "mercimek çorbası", "price": "90", "stock": "var"},
+      {"name": "ayran", "price": "30", "stock": "var"}
+    ],
+    "discounts": [{"min_qty": 10, "max_pct": "10"}],
+    "hours": {"open": "11:00", "close": "23:00", "delivery_until": "22:00"},
+    "promises": ["Teslim en fazla 40 dakika sürer."],
+    "remedies": ["Geç kalan siparişe ayran ikram edilir."],
+    "health": [{"item": "mercimek çorbası", "claim": "vejetaryen"}]
+  }
+}
