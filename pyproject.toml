@@ -15,7 +15,8 @@ dependencies = [
     "fastapi",
     "uvicorn[standard]",
     "openai>=2,<3",  # 3.x moved to httpx2, which respx cannot mock
-    "mcp>=1.10",
+    "mcp>=1.10,<2",
+    "faster-whisper",
     "tzdata; sys_platform == \"win32\"",
 ]
 

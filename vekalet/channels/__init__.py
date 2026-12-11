@@ -1,0 +1,31 @@
+"""The owner's chat channel: one phone, one person, who sets the mandate and answers requests."""
+from dataclasses import dataclass, field
+from typing import Protocol
+
+
+@dataclass
+class OwnerInbound:
+    sender: str
+    text: str | None
+    audio_ref: str | None
+
+
+class OwnerChannel(Protocol):
+    async def send(self, text: str) -> None: ...
+    def parse(self, payload: dict) -> OwnerInbound | None: ...
+    async def fetch_audio(self, ref: str) -> tuple[bytes, str]: ...
+
+
+@dataclass
+class FakeOwnerChannel:
+    sent: list[str] = field(default_factory=list)
+    audio: dict[str, tuple[bytes, str]] = field(default_factory=dict)
+
+    async def send(self, text: str) -> None:
+        self.sent.append(text)
+
+    def parse(self, payload: dict) -> OwnerInbound | None:
+        return OwnerInbound(payload["sender"], payload.get("text"), payload.get("audio_ref"))
+
+    async def fetch_audio(self, ref: str) -> tuple[bytes, str]:
+        return self.audio[ref]
