@@ -14,6 +14,7 @@ from psycopg import AsyncConnection
 from vekalet.decide import QuoteRequest
 from vekalet.ledger import HEAD_KEY, LOCK_KEY, decision_payload, row_hash
 from vekalet.mandate import Mandate
+from vekalet.textgate import text_gate_payload
 
 
 @dataclass
@@ -26,15 +27,20 @@ class AuditResult:
 
 def _rerun(kind: str, p: dict, mandates: dict) -> str | None:
     """Why a row's recorded outcome differs from a fresh rerun, else None."""
-    if kind != "decision":
+    if kind not in ("decision", "text_gate"):
         return None
     m = mandates.get(p.get("mandate_version"))
     if m is None:
         return f"vekâlet sürümü {p.get('mandate_version')} defterde yok"
-    pct = p.get("owner_pct")
-    fresh = decision_payload(m, QuoteRequest(**p["request"]), datetime.fromisoformat(p["now"]),
-                             None if pct is None else Decimal(pct))
-    for key in ("verdict", "rule", "total"):
+    now = datetime.fromisoformat(p["now"])
+    if kind == "text_gate":
+        fresh, keys = text_gate_payload(p["text"], m, now, p["kill"]), ("verdict", "rule")
+    else:
+        pct = p.get("owner_pct")
+        fresh = decision_payload(m, QuoteRequest(**p["request"]), now,
+                                 None if pct is None else Decimal(pct))
+        keys = ("verdict", "rule", "total")
+    for key in keys:
         if fresh[key] != p.get(key):
             return f"karar yeniden hesaplanınca {key} farklı: {p.get(key)} yerine {fresh[key]}"
     return None
