@@ -129,3 +129,19 @@ async def resolve_request(conn: AsyncConnection, rid: UUID, status: str, answer:
         "update owner_requests set status = %s, answer = %s, resolved_at = now()"
         " where id = %s and status = 'pending' returning id", (status, answer, rid))
     return await cur.fetchone() is not None
+
+
+async def ledger_rows(conn: AsyncConnection, limit: int | None = None) -> list[dict]:
+    """Newest first when limited, else the whole ledger oldest first."""
+    q = "select id, kind, payload, created_at from ledger order by id"
+    if limit:
+        q = f"select * from ({q} desc limit {int(limit)}) t order by id desc"
+    return [{"id": r[0], "kind": r[1], "payload": r[2], "at": r[3]}
+            for r in await (await conn.execute(q)).fetchall()]
+
+
+async def pending_requests(conn: AsyncConnection, venue_id: UUID) -> list[OwnerRequest]:
+    rows = await (await conn.execute(
+        _REQ + " where venue_id = %s and status = 'pending' order by created_at, id",
+        (venue_id,))).fetchall()
+    return [OwnerRequest(*r) for r in rows]

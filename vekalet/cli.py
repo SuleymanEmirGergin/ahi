@@ -1,4 +1,4 @@
-"""python -m vekalet.cli init | schema | load <shop.json> | reset | tamper <row_id>"""
+"""python -m vekalet.cli init | schema | load <shop.json> | reset | tamper <row_id> | report"""
 import asyncio
 import sys
 from pathlib import Path
@@ -44,6 +44,21 @@ async def tamper(c, row_id: int) -> None:
     print(f"satır {row_id} değiştirildi")
 
 
+async def report(c) -> None:
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from vekalet.app import build_channel
+    from vekalet.owner import send_report
+    from vekalet.tools import Deps
+    s = VSettings()
+    row = await (await c.execute("select id from venues where slug = %s", (s.shop_slug,))).fetchone()
+    deps = Deps(pool=None, venue_id=row[0], llm=None, owner_channel=build_channel(s),
+                clock=lambda: datetime.now(ZoneInfo("Europe/Istanbul")))
+    await send_report(deps, c)
+    print("rapor gönderildi")
+
+
 async def main(args: list[str]) -> None:
     async with await psycopg.AsyncConnection.connect(VSettings().database_url, autocommit=True) as c:
         match args:
@@ -59,6 +74,8 @@ async def main(args: list[str]) -> None:
                 await reset(c)
             case ["tamper", row_id]:
                 await tamper(c, int(row_id))
+            case ["report"]:
+                await report(c)
             case _:
                 print(__doc__)
 

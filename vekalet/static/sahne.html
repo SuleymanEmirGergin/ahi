@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vekâletname · Sahne</title>
+<style>
+  :root {
+    --ink: #16130f; --muted: #6b6259; --paper: #f6f2ea; --card: #fffdf8; --line: #e2d9cb;
+    --green: #1f7a4d; --green-bg: #e3f3ea; --red: #b3261e; --red-bg: #fbe6e4;
+    --amber: #9a5b00; --amber-bg: #fdf0d9; --accent: #2d4f8a;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+         font: 20px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: baseline; gap: 20px; padding: 22px 36px 8px; }
+  header h1 { margin: 0; font-size: 34px; letter-spacing: -0.01em; }
+  header .shop { color: var(--muted); font-size: 22px; }
+  main { display: grid; grid-template-columns: 1fr 1.35fr 0.9fr; gap: 24px; padding: 16px 36px 72px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px;
+            min-height: 70vh; }
+  h2 { margin: 0 0 14px; font-size: 16px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .version { float: right; font-size: 16px; color: var(--accent); font-weight: 600; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .item { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .item .name { font-weight: 600; }
+  .price { font-variant-numeric: tabular-nums; }
+  .stock { font-size: 14px; padding: 2px 9px; border-radius: 999px; margin-left: 8px; font-weight: 600; }
+  .stock.var { background: var(--green-bg); color: var(--green); }
+  .stock.az { background: var(--amber-bg); color: var(--amber); }
+  .stock.bitti { background: var(--red-bg); color: var(--red); }
+  .rules { margin-top: 16px; font-size: 18px; color: var(--muted); }
+  .rules p { margin: 6px 0; }
+  .row { display: grid; grid-template-columns: 56px 92px 1fr; gap: 10px; padding: 10px 0;
+         border-bottom: 1px solid var(--line); align-items: baseline; }
+  .row .id { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .row .at { color: var(--muted); font-size: 16px; font-variant-numeric: tabular-nums; }
+  .row.fresh { animation: fresh 2.4s ease-out; }
+  @keyframes fresh { from { background: #fff1c2; } to { background: transparent; } }
+  @media (prefers-reduced-motion: reduce) { .row.fresh { animation: none; background: #fff1c2; } }
+  .audit { border-radius: 12px; padding: 26px 20px; text-align: center; font-weight: 700; }
+  .audit .big { display: block; font-size: 44px; letter-spacing: 0.02em; }
+  .audit .small { display: block; font-size: 18px; font-weight: 500; margin-top: 8px; }
+  .audit.ok { background: var(--green-bg); color: var(--green); }
+  .audit.bad { background: var(--red-bg); color: var(--red); }
+  .pending { margin-top: 22px; }
+  .pending li { background: var(--amber-bg); color: var(--amber); border-radius: 10px; padding: 10px 14px;
+                margin-bottom: 8px; font-size: 18px; }
+  .empty { color: var(--muted); font-size: 18px; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } section { min-height: 0; } }
+  footer { position: fixed; right: 24px; bottom: 18px; font-size: 15px; color: var(--muted);
+           border: 1px solid var(--line); background: var(--card); padding: 6px 12px; border-radius: 999px; }
+  .offline { position: fixed; left: 24px; bottom: 18px; font-size: 15px; color: var(--red); }
+</style>
+</head>
+<body>
+<header><h1>Vekâletname</h1><span class="shop" id="shop"></span></header>
+<main>
+  <section aria-labelledby="h-mandate">
+    <h2 id="h-mandate">Vekâlet <span class="version" id="version"></span></h2>
+    <ul id="items"></ul>
+    <div class="rules" id="rules"></div>
+  </section>
+  <section aria-labelledby="h-ledger">
+    <h2 id="h-ledger">Defter</h2>
+    <ul id="ledger" aria-live="polite"></ul>
+  </section>
+  <section aria-labelledby="h-audit">
+    <h2 id="h-audit">Bağımsız denetçi</h2>
+    <div class="audit" id="audit" aria-live="assertive"></div>
+    <div class="pending"><h2>Ustada bekleyen</h2><ul id="pending"></ul></div>
+  </section>
+</main>
+<footer>Ödeme simüle</footer>
+<div class="offline" id="offline" hidden>Bağlantı yok, yeniden deniyorum</div>
+<script>
+const seen = new Set();
+let first = true;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const stockText = {var: "var", az: "azaldı", bitti: "bitti"};
+
+function render(s) {
+  const m = s.mandate;
+  document.getElementById("shop").textContent = s.shop;
+  document.getElementById("version").textContent = "sürüm " + m.version;
+  document.getElementById("items").innerHTML = m.items.map(i =>
+    `<li class="item"><span class="name">${esc(i.name)}</span><span><span class="price">${esc(i.price)} TL</span>` +
+    `<span class="stock ${esc(i.stock)}">${stockText[i.stock] || esc(i.stock)}</span></span></li>`).join("");
+  const rules = [];
+  for (const d of m.discounts) rules.push(`${esc(d.min_qty)} porsiyon ve üstüne en fazla yüzde ${esc(d.max_pct)} indirim`);
+  rules.push(`Paket servis ${esc(m.hours.open.slice(0, 5))} ile ${esc(m.hours.delivery_until.slice(0, 5))} arası`);
+  for (const h of m.health) rules.push(`${esc(h.item)}: ${esc(h.claim)}`);
+  for (const p of m.promises) rules.push(esc(p));
+  document.getElementById("rules").innerHTML = rules.map(r => `<p>${r}</p>`).join("");
+
+  document.getElementById("ledger").innerHTML = s.ledger.map(r => {
+    const fresh = !first && !seen.has(r.id);
+    seen.add(r.id);
+    return `<li class="row${fresh ? " fresh" : ""}"><span class="id">#${r.id}</span>` +
+           `<span class="at">${esc(r.at)}</span><span>${esc(r.summary)}</span></li>`;
+  }).join("") || `<li class="empty">Henüz kayıt yok</li>`;
+  first = false;
+
+  const a = s.audit, box = document.getElementById("audit");
+  box.className = "audit " + (a.ok ? "ok" : "bad");
+  box.innerHTML = a.ok
+    ? `<span class="big">YEŞİL</span><span class="small">${a.rows} satır yeniden hesaplandı, hepsi tutuyor</span>`
+    : `<span class="big">KIRMIZI</span><span class="small">${a.bad_row ? "Satır #" + a.bad_row + ": " : ""}${esc(a.reason)}</span>`;
+
+  document.getElementById("pending").innerHTML = s.pending.map(p => {
+    const pl = p.payload;
+    const text = pl.type === "discount" ? `İndirim isteği: yüzde ${esc(pl.pct)}`
+      : pl.type === "question" ? `Soru: ${esc(pl.question)}`
+      : "Vekâlet değişikliği onay bekliyor";
+    return `<li>${text}</li>`;
+  }).join("") || `<li class="empty">Yok</li>`;
+}
+
+async function tick() {
+  try {
+    const r = await fetch("api/state", {cache: "no-store"});
+    if (!r.ok) throw new Error(r.status);
+    render(await r.json());
+    document.getElementById("offline").hidden = true;
+  } catch (e) {
+    document.getElementById("offline").hidden = false;
+  }
+}
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>

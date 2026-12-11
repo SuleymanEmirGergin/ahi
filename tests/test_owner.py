@@ -74,3 +74,9 @@ async def test_late_reply_still_resolves(deps):
     assert (await wait_owner(deps, q["request_id"], timeout_s=0))["status"] == "pending"
     await handle_owner(deps, txt("olur"))
     assert (await wait_owner(deps, q["request_id"], timeout_s=0))["status"] == "approved"
+
+
+async def test_rapor_sends_report(deps):
+    await quote(deps, req(("tavuk döner dürüm", 2)))
+    await handle_owner(deps, txt("Rapor"))
+    assert deps.owner_channel.sent[-1].startswith("Bugünün raporu:")

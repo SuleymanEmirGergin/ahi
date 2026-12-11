@@ -7,12 +7,16 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+from pathlib import Path
+
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
 
 from gishem.db import make_pool
 from gishem.llm import LLM
 from gishem.llm.backends import OpenAICompatBackend
-from vekalet import mcp_server
+from vekalet import mcp_server, store
+from vekalet.audit import audit
 from vekalet.channels import FakeOwnerChannel, OwnerChannel
 from vekalet.channels.dialog360 import Dialog360Channel
 from vekalet.channels.telegram import TelegramChannel
@@ -89,6 +93,48 @@ async def owner_hook(token: str, request: Request, background: BackgroundTasks) 
     if msg:  # answer the webhook at once; a voice note takes seconds to transcribe
         background.add_task(_handle, msg)
     return {"ok": True}
+
+
+def summary(kind: str, p: dict) -> str:
+    match kind:
+        case "mandate":
+            return f"Vekâlet sürüm {p['version']}"
+        case "decision":
+            items = ", ".join(f"{i['qty']} {i['name']}" for i in p["request"]["items"])
+            pct = p["request"].get("discount_pct")
+            ask = f"{items}" + (f", yüzde {pct} indirim" if pct else "")
+            verdict = {"ok": "geçti", "needs_owner": "ustaya soruldu", "denied": "reddedildi"}
+            tail = f"{p['total']} TL" if p.get("total") else (p.get("reason") or p.get("rule") or "")
+            return f"Teklif: {ask} → {verdict[p['verdict']]} {tail}".strip()
+        case "order":
+            return f"Sipariş alındı: {p['total']} TL"
+        case "owner_reply":
+            return f"Usta cevapladı: {p['answer']}"
+        case "text_gate":
+            return f"Metin kapısı: {'geçti' if p['verdict'] == 'approved' else p['rule']}"
+    return kind
+
+
+@app.get("/api/state")
+async def state() -> dict:
+    deps = app.state.deps
+    async with deps.pool.connection() as c:
+        m = await store.current_mandate(c, deps.venue_id)
+        rows = await store.ledger_rows(c, 15)
+        a = await audit(c)
+        pending = await store.pending_requests(c, deps.venue_id)
+        name = (await (await c.execute("select name from venues where id = %s",
+                                       (deps.venue_id,))).fetchone())[0]
+    return {"shop": name, "mandate": m.model_dump(mode="json"),
+            "ledger": [{"id": r["id"], "kind": r["kind"], "summary": summary(r["kind"], r["payload"]),
+                        "at": r["at"].astimezone(IST).strftime("%H:%M:%S")} for r in rows],
+            "audit": {"ok": a.ok, "bad_row": a.bad_row, "reason": a.reason, "rows": a.rows},
+            "pending": [{"kind": r.kind, "payload": r.payload} for r in pending]}
+
+
+@app.get("/sahne")
+async def sahne() -> FileResponse:
+    return FileResponse(Path(__file__).parent / "static" / "sahne.html")
 
 
 # last: everything not matched above goes to the MCP app (its only route is /mcp/<token>)

@@ -7,6 +7,7 @@ from vekalet import store
 from vekalet.channels import OwnerInbound
 from vekalet.decide import QuoteRequest, decide_quote
 from vekalet.ledger import append
+from vekalet.report import build_report
 from vekalet.mandate import Mandate, MandateChange, apply_change, fold, readback
 from vekalet.roles import propose_change
 from vekalet.stt import transcribe
@@ -46,6 +47,14 @@ async def _ask_readback(deps: Deps, conn, changes: list[MandateChange], ask: str
     await deps.owner_channel.send(readback(changes, ask))
 
 
+async def send_report(deps: Deps, conn) -> None:
+    text, changes = build_report(await store.ledger_rows(conn), deps.clock().date())
+    await deps.owner_channel.send(text)
+    if changes:  # the owner's "evet" goes through the read-back path and grows the mandate
+        await store.create_request(conn, deps.venue_id, "readback",
+                                   {"changes": [c.model_dump(mode="json") for c in changes]})
+
+
 async def handle_owner(deps: Deps, msg: OwnerInbound) -> None:
     text = msg.text
     if msg.audio_ref:
@@ -67,6 +76,9 @@ async def handle_owner(deps: Deps, msg: OwnerInbound) -> None:
         if word == "devam":
             await store.set_kill(conn, False)
             await deps.owner_channel.send("Devam ediyorum, sipariş alıyorum.")
+            return
+        if word == "rapor":
+            await send_report(deps, conn)
             return
         m = await store.current_mandate(conn, deps.venue_id)
 
