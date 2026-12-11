@@ -28,4 +28,4 @@ class FakeOwnerChannel:
         return OwnerInbound(payload["sender"], payload.get("text"), payload.get("audio_ref"))
 
     async def fetch_audio(self, ref: str) -> tuple[bytes, str]:
-        return self.audio[ref]
+        return self.audio.get(ref, (b"", "audio/ogg"))

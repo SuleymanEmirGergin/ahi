@@ -1,11 +1,13 @@
 """FastAPI service: the MCP endpoint, the owner webhook, the stage screen."""
 import asyncio
+import hmac
+import logging
 import sys
 from contextlib import asynccontextmanager
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from fastapi import FastAPI
+from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 
 from gishem.db import make_pool
 from gishem.llm import LLM
@@ -14,6 +16,7 @@ from vekalet import mcp_server
 from vekalet.channels import FakeOwnerChannel, OwnerChannel
 from vekalet.channels.dialog360 import Dialog360Channel
 from vekalet.channels.telegram import TelegramChannel
+from vekalet.owner import handle_owner
 from vekalet.settings import VSettings
 from vekalet.tools import Deps
 
@@ -63,6 +66,28 @@ app = FastAPI(lifespan=lifespan)
 
 @app.get("/health")
 async def health() -> dict:
+    return {"ok": True}
+
+
+_owner_lock = asyncio.Lock()  # one owner message at a time, in arrival order
+log = logging.getLogger(__name__)
+
+
+async def _handle(msg) -> None:
+    async with _owner_lock:
+        try:
+            await handle_owner(app.state.deps, msg)
+        except Exception:
+            log.exception("owner message failed")
+
+
+@app.post("/hooks/owner/{token}")
+async def owner_hook(token: str, request: Request, background: BackgroundTasks) -> dict:
+    if not hmac.compare_digest(token, settings.owner_hook_token):
+        raise HTTPException(404)
+    msg = app.state.deps.owner_channel.parse(await request.json())
+    if msg:  # answer the webhook at once; a voice note takes seconds to transcribe
+        background.add_task(_handle, msg)
     return {"ok": True}
 
 

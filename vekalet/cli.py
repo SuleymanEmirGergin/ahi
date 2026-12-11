@@ -1,4 +1,4 @@
-"""python -m vekalet.cli load <shop.json> | reset | tamper <row_id>"""
+"""python -m vekalet.cli init | schema | load <shop.json> | reset | tamper <row_id>"""
 import asyncio
 import sys
 from pathlib import Path
@@ -49,6 +49,10 @@ async def main(args: list[str]) -> None:
         match args:
             case ["schema"]:
                 await schema(c)
+            case ["init"]:  # container start: schema and sample shop only on an empty database
+                await schema(c)
+                if (await (await c.execute("select count(*) from mandates")).fetchone())[0] == 0:
+                    await load(c, str(SHOP))
             case ["load", path]:
                 await load(c, path)
             case ["reset"]:

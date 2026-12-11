@@ -1,0 +1,40 @@
+# Coolify stack: attach the public domain to `app` only (port 8000). No host ports.
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: vekalet
+      POSTGRES_USER: vekalet
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - vekalet_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vekalet -d vekalet"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      # no password in the URL: libpq reads PGPASSWORD
+      DATABASE_URL: postgresql://vekalet@db:5432/vekalet
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      CUSTOMER_HASH_SALT: ${CUSTOMER_HASH_SALT:?set CUSTOMER_HASH_SALT}
+      WIRO_API_KEY: ${WIRO_API_KEY:-}
+      MCP_PATH_TOKEN: ${MCP_PATH_TOKEN:?set MCP_PATH_TOKEN}
+      OWNER_HOOK_TOKEN: ${OWNER_HOOK_TOKEN:?set OWNER_HOOK_TOKEN}
+      OWNER_CHANNEL: ${OWNER_CHANNEL:-telegram}
+      OWNER_ID: ${OWNER_ID:?set OWNER_ID}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      DIALOG360_API_KEY: ${DIALOG360_API_KEY:-}
+    expose:
+      - "8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  vekalet_pgdata:

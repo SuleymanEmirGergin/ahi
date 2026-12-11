@@ -59,3 +59,37 @@ async def set_kill_flag(deps, on: bool) -> None:
     from vekalet.store import set_kill
     async with deps.pool.connection() as c:
         await set_kill(c, on)
+
+
+def txt(text: str):
+    from vekalet.channels import OwnerInbound
+    return OwnerInbound("111", text, None)
+
+
+def voice(ref: str):
+    from vekalet.channels import OwnerInbound
+    return OwnerInbound("111", None, ref)
+
+
+def fake_transcribe(result: str):
+    async def _t(audio: bytes, mime: str) -> str:
+        return result
+    return _t
+
+
+async def is_killed_flag(deps) -> bool:
+    from vekalet.store import is_killed
+    async with deps.pool.connection() as c:
+        return await is_killed(c)
+
+
+async def owner_reply_count(deps) -> int:
+    async with deps.pool.connection() as c:
+        row = await (await c.execute("select count(*) from ledger where kind = 'owner_reply'")).fetchone()
+        return row[0]
+
+
+async def current_version(deps) -> int:
+    from vekalet.store import current_mandate
+    async with deps.pool.connection() as c:
+        return (await current_mandate(c, deps.venue_id)).version
