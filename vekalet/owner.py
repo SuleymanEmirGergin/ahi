@@ -71,6 +71,11 @@ async def handle_owner(deps: Deps, msg: OwnerInbound) -> None:
         m = await store.current_mandate(conn, deps.venue_id)
 
         r = await store.pending_request(conn, deps.venue_id, "approval")
+        if r and r.payload.get("type") == "question":
+            # the shop speaks for itself here: the owner's own words go to the customer ungated
+            await _resolve(deps, conn, r, "approved", text)
+            await deps.owner_channel.send("Tamam, müşteriye ilettim.")
+            return
         if r:
             if word in YES:
                 await _resolve(deps, conn, r, "approved", text)

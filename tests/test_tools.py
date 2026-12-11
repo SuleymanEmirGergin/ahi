@@ -46,3 +46,31 @@ async def test_kill_closes_all_tools(deps):
 async def test_quote_returns_strings(deps):
     q = await quote(deps, req(("tavuk döner dürüm", 2)))
     assert q["total"] == "360.00" and isinstance(q["quote_id"], str)
+
+
+async def test_answer_inside_mandate(deps, fake_llm):
+    from vekalet.roles import ShopAnswer
+    from vekalet.tools import ask_shop
+    fake_llm.returns(ShopAnswer(answer="Mercimek çorbası vejetaryen.", out_of_mandate=False))
+    assert (await ask_shop(deps, "Çorba vejetaryen mi?"))["status"] == "answered"
+    assert await ledger_kinds(deps) == ["mandate", "text_gate"]
+
+
+async def test_gate_denied_answer_goes_to_owner(deps, fake_llm):
+    from vekalet.roles import ShopAnswer
+    from vekalet.tools import ask_shop
+    fake_llm.returns(ShopAnswer(answer="Dürüm glutensiz.", out_of_mandate=False))
+    r = await ask_shop(deps, "Dürüm glutensiz mi?")
+    assert r["status"] == "asked_owner" and "glutensiz" in deps.owner_channel.sent[-1]
+
+
+async def test_owner_free_text_answer_returned(deps, fake_llm):
+    from helpers import txt
+
+    from vekalet.owner import handle_owner
+    from vekalet.roles import ShopAnswer
+    from vekalet.tools import ask_shop, wait_owner
+    fake_llm.returns(ShopAnswer(answer=None, out_of_mandate=True))
+    r = await ask_shop(deps, "Acılı yapabilir misiniz?")
+    await handle_owner(deps, txt("Yaparız, not düşün."))
+    assert (await wait_owner(deps, r["request_id"], timeout_s=0))["answer"] == "Yaparız, not düşün."

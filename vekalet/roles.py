@@ -33,3 +33,26 @@ async def propose_change(llm: LLM, venue_id: UUID, text: str, m: Mandate) -> Pro
                                max_out=1024)
     except (Abstain, BudgetExceeded):
         return ProposedChanges(changes=[], understood=False)
+
+
+ANSWER = """You answer a customer's question for a Turkish restaurant, in Turkish, in one or two
+short sentences. Use only the facts in the mandate JSON below. Write numbers as digits.
+If the mandate does not contain the answer, or the question asks for a promise, a price, a
+health or allergy claim missing from the mandate's health list, or anything not written there,
+set out_of_mandate=true and answer=null.
+Never invent. Mandate:
+"""
+
+
+class ShopAnswer(BaseModel):
+    answer: str | None
+    out_of_mandate: bool
+
+
+async def answer_question(llm: LLM, venue_id: UUID, question: str, m: Mandate) -> ShopAnswer:
+    system = ANSWER + json.dumps(m.model_dump(mode="json"), ensure_ascii=False)
+    try:
+        return await llm.parse("answer_question", "small", system, question, ShopAnswer, venue_id,
+                               max_out=512)
+    except (Abstain, BudgetExceeded):
+        return ShopAnswer(answer=None, out_of_mandate=True)

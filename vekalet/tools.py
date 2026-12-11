@@ -16,6 +16,8 @@ from vekalet import store
 from vekalet.channels import OwnerChannel
 from vekalet.decide import Decision, QuoteRequest, decide_quote, open_for_delivery
 from vekalet.ledger import append, decision_payload
+from vekalet.roles import answer_question
+from vekalet.textgate import text_gate_payload
 
 CLOSED = {"status": "closed", "rule": "KILL", "message": "Dükkân şu an sipariş almıyor."}
 
@@ -122,7 +124,20 @@ async def order_status(deps: Deps, order_id) -> dict:
 
 
 async def ask_shop(deps: Deps, question: str) -> dict:
-    return {"status": "not_ready"}
+    async with deps.pool.connection() as conn:
+        if await store.is_killed(conn):
+            return CLOSED
+        m, now = await store.current_mandate(conn, deps.venue_id), deps.clock()
+        a = await answer_question(deps.llm, deps.venue_id, question, m)
+        if a.answer and not a.out_of_mandate:
+            gate = text_gate_payload(a.answer, m, now, kill=False)
+            await append(conn, deps.venue_id, "text_gate", gate)
+            if gate["verdict"] == "approved":
+                return {"status": "answered", "answer": a.answer}
+        rid = await store.create_request(conn, deps.venue_id, "approval",
+                                         {"type": "question", "question": question})
+        await deps.owner_channel.send(f"Müşteri soruyor: {question}")
+    return {"status": "asked_owner", "request_id": str(rid)}
 
 
 async def wait_owner(deps: Deps, request_id, timeout_s: float = 45) -> dict:
