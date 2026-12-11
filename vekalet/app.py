@@ -15,7 +15,8 @@ from fastapi.responses import FileResponse
 from gishem.db import make_pool
 from gishem.llm import LLM
 from gishem.llm.backends import OpenAICompatBackend
-from vekalet import mcp_server, store
+from vekalet import mcp_server, store, tools
+from vekalet.decide import QuoteRequest
 from vekalet.audit import audit
 from vekalet.channels import FakeOwnerChannel, OwnerChannel
 from vekalet.channels.dialog360 import Dialog360Channel
@@ -104,7 +105,8 @@ def summary(kind: str, p: dict) -> str:
             pct = p["request"].get("discount_pct")
             ask = f"{items}" + (f", yüzde {pct} indirim" if pct else "")
             verdict = {"ok": "geçti", "needs_owner": "ustaya soruldu", "denied": "reddedildi"}
-            tail = f"{p['total']} TL" if p.get("total") else (p.get("reason") or p.get("rule") or "")
+            tail = (f"{p['total']} TL" if p.get("total") else ""
+                    if p["verdict"] == "needs_owner" else (p.get("reason") or p.get("rule") or ""))
             return f"Teklif: {ask} → {verdict[p['verdict']]} {tail}".strip()
         case "order":
             return f"Sipariş alındı: {p['total']} TL"
@@ -135,6 +137,43 @@ async def state() -> dict:
 @app.get("/sahne")
 async def sahne() -> FileResponse:
     return FileResponse(Path(__file__).parent / "static" / "sahne.html")
+
+
+def _check_token(token: str) -> None:
+    if not hmac.compare_digest(token, settings.mcp_path_token):
+        raise HTTPException(404)
+
+
+@app.get("/dene/{token}")
+async def dene(token: str) -> FileResponse:
+    _check_token(token)
+    return FileResponse(Path(__file__).parent / "static" / "dene.html")
+
+
+@app.post("/api/tools/{token}/{name}")
+async def call_tool(token: str, name: str, request: Request) -> dict:
+    """Web fallback: the same tool functions the MCP server wraps, called by buttons."""
+    _check_token(token)
+    deps = app.state.deps
+    try:
+        body = await request.json()
+        match name:
+            case "menu":
+                return await tools.menu(deps)
+            case "quote":
+                return await tools.quote(deps, QuoteRequest(**body))
+            case "place_order":
+                return await tools.place_order(deps, str(body["quote_id"]),
+                                               bool(body["customer_confirmed"]), body.get("note"))
+            case "order_status":
+                return await tools.order_status(deps, str(body["order_id"]))
+            case "ask_shop":
+                return await tools.ask_shop(deps, str(body["question"]))
+            case "wait_owner":
+                return await tools.wait_owner(deps, str(body["request_id"]))
+    except (KeyError, TypeError, ValueError) as e:  # pydantic's ValidationError is a ValueError
+        raise HTTPException(422, str(e)) from e
+    raise HTTPException(404)
 
 
 # last: everything not matched above goes to the MCP app (its only route is /mcp/<token>)

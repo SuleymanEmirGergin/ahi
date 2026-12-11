@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vekâletname · Sipariş</title>
+<style>
+  :root { --ink: #16130f; --muted: #6b6259; --paper: #f6f2ea; --card: #fffdf8; --line: #e2d9cb;
+          --green: #1f7a4d; --green-bg: #e3f3ea; --red: #b3261e; --red-bg: #fbe6e4;
+          --amber: #9a5b00; --amber-bg: #fdf0d9; --accent: #2d4f8a; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--paper); color: var(--ink);
+         font: 18px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 18px 60px; }
+  h1 { margin: 0 0 4px; font-size: 28px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  h2 { margin: 0 0 12px; font-size: 15px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .item { display: grid; grid-template-columns: 1fr auto 76px; gap: 12px; align-items: center;
+          padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .item.out { color: var(--muted); }
+  .price { font-variant-numeric: tabular-nums; }
+  input[type=number] { width: 76px; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+  label.row { display: flex; gap: 10px; align-items: center; margin-top: 14px; }
+  input[type=text] { flex: 1; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+  button { font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 10px; border: 0;
+           background: var(--accent); color: #fff; cursor: pointer; margin-top: 14px; }
+  button.secondary { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  button:disabled { opacity: 0.5; cursor: default; }
+  button:focus-visible, input:focus-visible { outline: 3px solid #f0b429; outline-offset: 2px; }
+  .result { border-radius: 10px; padding: 14px; }
+  .result.ok { background: var(--green-bg); color: var(--green); }
+  .result.denied { background: var(--red-bg); color: var(--red); }
+  .result.wait { background: var(--amber-bg); color: var(--amber); }
+  .result p { margin: 4px 0; }
+  .note { color: var(--muted); font-size: 15px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Sipariş ver</h1>
+  <p class="sub" id="status">Menü yükleniyor</p>
+  <section aria-labelledby="h-menu">
+    <h2 id="h-menu">Menü</h2>
+    <div id="items"></div>
+    <label class="row">İndirim isteği (yüzde) <input type="number" id="pct" min="0" max="100" step="1" placeholder="yok"></label>
+    <button id="quoteBtn">Teklif al</button>
+  </section>
+  <section aria-labelledby="h-q" id="qBox" hidden>
+    <h2 id="h-q">Dükkânın cevabı</h2>
+    <div id="qResult" aria-live="polite"></div>
+    <label class="row" id="noteRow" hidden>Not <input type="text" id="note" maxlength="200" placeholder="isteğe bağlı"></label>
+    <button id="orderBtn" hidden>Evet, sipariş ver</button>
+  </section>
+  <section aria-labelledby="h-ask">
+    <h2 id="h-ask">Dükkâna sor</h2>
+    <label class="row"><input type="text" id="question" maxlength="300" placeholder="Örneğin: çorba vejetaryen mi?" aria-label="Soru"></label>
+    <button class="secondary" id="askBtn">Sor</button>
+    <div id="askResult" aria-live="polite"></div>
+  </section>
+  <p class="note">Bu sayfa müşterinin asistanının yerine geçen yedek ekrandır. Ödeme simüle.</p>
+</main>
+<script>
+const base = "../api/tools/" + location.pathname.split("/").filter(Boolean).pop() + "/";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+let quoteId = null;
+
+async function call(name, body = {}) {
+  const r = await fetch(base + name, {method: "POST", headers: {"content-type": "application/json"},
+                                      body: JSON.stringify(body)});
+  if (!r.ok) throw new Error("Sunucu " + r.status + " döndü");
+  return r.json();
+}
+
+function show(el, cls, html) { el.className = "result " + cls; el.innerHTML = html; }
+
+async function loadMenu() {
+  const m = await call("menu");
+  if (m.status !== "open") { $("status").textContent = m.message || "Dükkân şu an sipariş almıyor."; }
+  else { $("status").textContent = "Dükkân açık. Paket servis " + m.hours.open.slice(0, 5) + " ile " + m.hours.delivery_until.slice(0, 5) + " arası."; }
+  $("items").innerHTML = (m.items || []).map((i, n) => {
+    const out = i.stock === "bitti";
+    return `<div class="item${out ? " out" : ""}"><label for="q${n}">${esc(i.name)}${out ? " (bitti)" : ""}</label>` +
+           `<span class="price">${esc(i.price)} TL</span>` +
+           `<input type="number" id="q${n}" data-name="${esc(i.name)}" min="0" max="99" value="0" ${out ? "disabled" : ""}></div>`;
+  }).join("");
+}
+
+function renderQuote(q) {
+  const box = $("qResult");
+  $("orderBtn").hidden = $("noteRow").hidden = true;
+  if (q.status === "closed") return show(box, "denied", `<p>${esc(q.message)}</p>`);
+  if (q.verdict === "ok") {
+    const lines = q.lines.map(l => `<p>${esc(l.qty)} ${esc(l.name)}: ${esc(l.line_total ?? l.total ?? "")} TL</p>`).join("");
+    quoteId = q.quote_id;
+    $("orderBtn").hidden = $("noteRow").hidden = false;
+    return show(box, "ok", lines + `<p><strong>Toplam ${esc(q.total)} TL</strong></p>`);
+  }
+  if (q.verdict === "needs_owner") {
+    show(box, "wait", `<p>${esc(q.reason || "Bu istek ustaya soruldu.")} Ustanın cevabı bekleniyor.</p>`);
+    return waitOwner(q.request_id, renderQuote, box);
+  }
+  show(box, "denied", `<p>${esc(q.reason || q.rule)}</p>`);
+}
+
+async function waitOwner(rid, onDone, box) {
+  const w = await call("wait_owner", {request_id: rid});
+  if (w.status === "pending") {
+    show(box, "wait", "<p>Usta henüz cevap vermedi, beklemeye devam ediyorum.</p>");
+    return waitOwner(rid, onDone, box);
+  }
+  if (w.quote) return onDone(w.quote);
+  if (w.answer) return show(box, "ok", `<p>${esc(w.answer)}</p>`);
+  show(box, "denied", "<p>Usta olmaz dedi.</p>");
+}
+
+$("quoteBtn").onclick = async () => {
+  const items = [...document.querySelectorAll("#items input")]
+    .map(i => ({name: i.dataset.name, qty: Number(i.value)})).filter(i => i.qty > 0);
+  $("qBox").hidden = false;
+  if (!items.length) return show($("qResult"), "denied", "<p>Önce en az bir ürün seç.</p>");
+  const pct = $("pct").value;
+  $("quoteBtn").disabled = true;
+  try { renderQuote(await call("quote", {items, discount_pct: pct ? pct : null})); }
+  catch (e) { show($("qResult"), "denied", `<p>${esc(e.message)}</p>`); }
+  finally { $("quoteBtn").disabled = false; }
+};
+
+$("orderBtn").onclick = async () => {
+  $("orderBtn").disabled = true;
+  try {
+    const o = await call("place_order", {quote_id: quoteId, customer_confirmed: true, note: $("note").value || null});
+    if (o.order_id) {
+      $("orderBtn").hidden = $("noteRow").hidden = true;
+      show($("qResult"), "ok", `<p><strong>Sipariş alındı.</strong> Dükkâna iletildi.</p><p>Sipariş no: ${esc(o.order_id.slice(0, 8))}</p>`);
+    } else show($("qResult"), "denied", `<p>${esc(o.message || o.reason || o.rule)}</p>`);
+  } catch (e) { show($("qResult"), "denied", `<p>${esc(e.message)}</p>`); }
+  finally { $("orderBtn").disabled = false; }
+};
+
+$("askBtn").onclick = async () => {
+  const q = $("question").value.trim();
+  if (!q) return;
+  $("askBtn").disabled = true;
+  try {
+    const a = await call("ask_shop", {question: q});
+    if (a.status === "answered") show($("askResult"), "ok", `<p>${esc(a.answer)}</p>`);
+    else if (a.status === "asked_owner") {
+      show($("askResult"), "wait", "<p>Bu soru ustaya gitti, cevabı bekleniyor.</p>");
+      await waitOwner(a.request_id, () => {}, $("askResult"));
+    } else show($("askResult"), "denied", `<p>${esc(a.message || "Şu an cevap verilemiyor.")}</p>`);
+  } catch (e) { show($("askResult"), "denied", `<p>${esc(e.message)}</p>`); }
+  finally { $("askBtn").disabled = false; }
+};
+
+loadMenu().catch(e => { $("status").textContent = "Menü yüklenemedi: " + e.message; });
+</script>
+</body>
+</html>
