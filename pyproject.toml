@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vekaletname"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.7",
+    "pydantic-settings",
+    "psycopg[binary]>=3.2",
+    "psycopg-pool",
+    "httpx",
+    "fastapi",
+    "uvicorn[standard]",
+    "openai>=2,<3",  # 3.x moved to httpx2, which respx cannot mock
+    "mcp>=1.10",
+    "tzdata; sys_platform == \"win32\"",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio", "respx", "ruff"]
+
+[tool.setuptools.packages.find]
+include = ["gishem*", "vekalet*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["tests"]
+# needs gishem/demo/venues, which is not imported
+addopts = "--deselect tests/llm/test_redact.py::test_venue_words_are_not_names"
+
+[tool.ruff]
+line-length = 100
