@@ -39,3 +39,23 @@ def at(hhmm: str) -> datetime:
 async def seed_mandate(conn, venue, m: Mandate) -> int:
     from vekalet.ledger import append
     return await append(conn, venue, "mandate", m.model_dump(mode="json"))
+
+
+async def bump_price(deps, name: str, price: Decimal) -> None:
+    from vekalet.mandate import MandateChange, apply_change
+    from vekalet.store import current_mandate, save_mandate
+    async with deps.pool.connection() as c:
+        m = await current_mandate(c, deps.venue_id)
+        await save_mandate(c, deps.venue_id,
+                           apply_change(m, [MandateChange(op="set_price", item=name, price=price)]))
+
+
+async def ledger_kinds(deps) -> list[str]:
+    async with deps.pool.connection() as c:
+        return [r[0] for r in await (await c.execute("select kind from ledger order by id")).fetchall()]
+
+
+async def set_kill_flag(deps, on: bool) -> None:
+    from vekalet.store import set_kill
+    async with deps.pool.connection() as c:
+        await set_kill(c, on)

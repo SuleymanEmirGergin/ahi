@@ -54,3 +54,37 @@ async def venue(conn):
         "insert into venues (slug, name, kind, city, status) values"
         " ('ornek-donerci', 'Örnek Dönerci', 'lokanta', 'İstanbul', 'demo') returning id")
     return (await cur.fetchone())[0]
+
+
+class FakeLLMResponses:
+    """Queue of objects the fake model returns, oldest first; the last one repeats."""
+
+    def __init__(self):
+        self.queue: list = []
+
+    def returns(self, *objs):
+        self.queue.extend(objs)
+
+    def __call__(self, schema, user):
+        return self.queue.pop(0) if len(self.queue) > 1 else self.queue[0]
+
+
+@pytest.fixture
+def fake_llm():
+    return FakeLLMResponses()
+
+
+@pytest.fixture
+async def deps(pool, venue, fake_llm):
+    from helpers import at, sample_mandate
+
+    from gishem.llm import LLM
+    from gishem.llm.backends import FakeBackend
+    from vekalet.channels import FakeOwnerChannel
+    from vekalet.store import save_mandate
+    from vekalet.tools import Deps
+
+    async with pool.connection() as c:
+        await save_mandate(c, venue, sample_mandate())
+    return Deps(pool=pool, venue_id=venue, llm=LLM(_settings(), pool, FakeBackend(fake_llm)),
+                owner_channel=FakeOwnerChannel(), clock=lambda: at("12:00"))
