@@ -34,3 +34,8 @@ def req(*items: tuple[str, int], pct: int | None = None) -> QuoteRequest:
 def at(hhmm: str) -> datetime:
     h, m = map(int, hhmm.split(":"))
     return datetime(2026, 12, 12, h, m, tzinfo=IST)
+
+
+async def seed_mandate(conn, venue, m: Mandate) -> int:
+    from vekalet.ledger import append
+    return await append(conn, venue, "mandate", m.model_dump(mode="json"))

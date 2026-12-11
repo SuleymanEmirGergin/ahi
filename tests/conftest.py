@@ -46,3 +46,11 @@ async def pool(conn):
         yield p
     finally:
         await p.close()
+
+
+@pytest.fixture
+async def venue(conn):
+    cur = await conn.execute(
+        "insert into venues (slug, name, kind, city, status) values"
+        " ('ornek-donerci', 'Örnek Dönerci', 'lokanta', 'İstanbul', 'demo') returning id")
+    return (await cur.fetchone())[0]
