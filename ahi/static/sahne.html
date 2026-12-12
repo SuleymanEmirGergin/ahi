@@ -4,60 +4,76 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ahi · Sahne</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&family=Sofia+Sans+Extra+Condensed:wght@700;900&family=Caveat+Brush&display=swap">
 <style>
+  /* the shopkeeper's ledger: paper, ruled lines, a seal; no dashboard chrome */
   :root {
-    --ink: #16130f; --muted: #6b6259; --paper: #f6f2ea; --card: #fffdf8; --line: #e2d9cb;
-    --green: #1f7a4d; --green-bg: #e3f3ea; --red: #b3261e; --red-bg: #fbe6e4;
-    --amber: #9a5b00; --amber-bg: #fdf0d9; --accent: #2d4f8a;
+    --ink: #1d1a14; --muted: #7a7164; --paper: #f3ecdf; --sheet: #fffcf4; --line: #e4dac8;
+    --olive: #5d7a06; --olive-deep: #344204; --olive-mist: #e6efcf;
+    --red: #a4372a; --amber: #b07410; --amber-bg: #fbebc7;
+    --cond: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif; --mono: "DM Mono", ui-monospace, Consolas, monospace;
+    --script: "Caveat Brush", "Segoe Print", cursive;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--paper); color: var(--ink);
-         font: 20px/1.4 system-ui, "Segoe UI", Roboto, sans-serif; }
-  header { display: flex; align-items: baseline; gap: 20px; padding: 22px 36px 8px; }
-  header h1 { margin: 0; font-size: 34px; letter-spacing: -0.01em; }
-  header .shop { color: var(--muted); font-size: 22px; }
-  main { display: grid; grid-template-columns: 1fr 1.35fr 0.9fr; gap: 24px; padding: 16px 36px 72px; }
-  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px;
-            min-height: 70vh; }
-  h2 { margin: 0 0 14px; font-size: 16px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
-  .version { float: right; font-size: 16px; color: var(--accent); font-weight: 600; }
+  body { margin: 0; min-height: 100vh; color: var(--ink); font: 19px/1.45 "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+         background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%235d7a06' stroke-opacity='.09'%3E%3Crect x='24' y='24' width='24' height='24'/%3E%3Crect x='24' y='24' width='24' height='24' transform='rotate(45 36 36)'/%3E%3Ccircle cx='36' cy='36' r='5'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 72px; }
+  header { display: flex; align-items: center; gap: 18px; padding: 26px 40px 10px; }
+  header h1 { margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+  header h1::after { content: "."; color: var(--olive); }
+  header .shop { font-family: var(--script); font-size: 32px; color: var(--olive); transform: rotate(-3deg); }
+  main { display: grid; grid-template-columns: 1fr 1.35fr 0.9fr; gap: 26px; padding: 14px 40px 76px; align-items: start; }
+  section { position: relative; background: var(--sheet); border-radius: 6px 6px 18px 18px; padding: 22px 26px 26px; min-height: 70vh;
+            box-shadow: 0 1px 0 var(--line), 0 24px 48px -28px rgba(60, 44, 20, .35); }
+  section::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; border-radius: 6px 6px 0 0; background: var(--olive); opacity: .85; }
+  h2 { margin: 0 0 16px; font-family: var(--cond); font-weight: 900; font-size: 30px; line-height: 1; text-transform: uppercase; letter-spacing: .01em; color: var(--olive-deep); }
+  .version { float: right; font-family: var(--mono); font-size: 14px; font-weight: 400; text-transform: none; color: var(--olive);
+             border: 1.5px solid currentColor; border-radius: 999px; padding: 3px 10px; margin-top: 4px; }
   ul { list-style: none; margin: 0; padding: 0; }
-  .item { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
-  .item .name { font-weight: 600; }
-  .price { font-variant-numeric: tabular-nums; }
-  .stock { font-size: 14px; padding: 2px 9px; border-radius: 999px; margin-left: 8px; font-weight: 600; }
-  .stock.var { background: var(--green-bg); color: var(--green); }
-  .stock.az { background: var(--amber-bg); color: var(--amber); }
-  .stock.bitti { background: var(--red-bg); color: var(--red); }
-  .rules { margin-top: 16px; font-size: 18px; color: var(--muted); }
-  .rules p { margin: 6px 0; }
-  .row { display: grid; grid-template-columns: 56px 92px 1fr; gap: 10px; padding: 10px 0;
-         border-bottom: 1px solid var(--line); align-items: baseline; }
-  .row .id { color: var(--muted); font-variant-numeric: tabular-nums; }
-  .row .at { color: var(--muted); font-size: 16px; font-variant-numeric: tabular-nums; }
+  .item { display: flex; align-items: baseline; gap: 8px; padding: 8px 0; }
+  .item .name { font-weight: 600; white-space: nowrap; }
+  .item .name::after { content: ""; flex: 1; }
+  .item .dots { flex: 1; border-bottom: 2px dotted #cbbfa9; transform: translateY(-5px); }
+  .price { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+  .stock { font-family: var(--script); font-size: 20px; margin-left: 10px; display: inline-block; min-width: 3.2em; }
+  .stock.var { color: var(--olive); }
+  .stock.az { color: var(--amber); }
+  .stock.bitti { color: var(--red); }
+  .item:has(.stock.bitti) .name, .item:has(.stock.bitti) .price { text-decoration: line-through; text-decoration-color: var(--red); color: var(--muted); }
+  .rules { margin-top: 18px; padding-top: 14px; border-top: 1.5px dashed var(--line); font-size: 16px; color: var(--muted); counter-reset: madde; }
+  .rules p { margin: 7px 0; padding-left: 2.2em; position: relative; }
+  .rules p::before { counter-increment: madde; content: counter(madde); position: absolute; left: 0; top: 1px; width: 1.5em; height: 1.5em;
+                     border-radius: 50%; background: var(--olive-mist); color: var(--olive-deep); font: 500 12px/1.5em var(--mono); text-align: center; }
+  #ledger { position: relative; }
+  #ledger::before { content: ""; position: absolute; left: 50px; top: -6px; bottom: 0; width: 2px; background: rgba(164, 55, 42, .35); }
+  .row { display: grid; grid-template-columns: 50px 96px 1fr; gap: 12px; padding: 13px 0 12px; align-items: baseline; border-bottom: 1px solid #ebe1cf; }
+  .row .id { font-family: var(--mono); font-size: 15px; color: var(--muted); }
+  .row .at { font-family: var(--mono); font-size: 15px; color: var(--muted); padding-left: 6px; }
   .row.fresh { animation: fresh 2.4s ease-out; }
-  @keyframes fresh { from { background: #fff1c2; } to { background: transparent; } }
-  @media (prefers-reduced-motion: reduce) { .row.fresh { animation: none; background: #fff1c2; } }
-  .audit { border-radius: 12px; padding: 26px 20px; text-align: center; font-weight: 700; }
-  .audit .big { display: block; font-size: 44px; letter-spacing: 0.02em; }
-  .audit .small { display: block; font-size: 18px; font-weight: 500; margin-top: 8px; }
-  .audit.ok { background: var(--green-bg); color: var(--green); }
-  .audit.bad { background: var(--red-bg); color: var(--red); }
-  .pending { margin-top: 22px; }
-  .pending li { background: var(--amber-bg); color: var(--amber); border-radius: 10px; padding: 10px 14px;
-                margin-bottom: 8px; font-size: 18px; }
-  .empty { color: var(--muted); font-size: 18px; }
+  @keyframes fresh { from { background: var(--amber-bg); } to { background: transparent; } }
+  @media (prefers-reduced-motion: reduce) { .row.fresh { animation: none; background: var(--amber-bg); } }
+  .audit { width: 250px; aspect-ratio: 1; margin: 18px auto 10px; border-radius: 50%; display: grid; place-content: center; text-align: center; padding: 30px;
+           border: 4px solid currentColor; box-shadow: inset 0 0 0 7px var(--sheet), inset 0 0 0 9px currentColor; transform: rotate(-8deg); opacity: .92; }
+  .audit .big { display: block; font-family: var(--cond); font-weight: 900; font-size: 64px; line-height: .9; }
+  .audit .small { display: block; font-size: 14px; font-weight: 600; line-height: 1.3; margin-top: 8px; }
+  .audit.ok { color: var(--olive); }
+  .audit.bad { color: var(--red); }
+  .pending { margin-top: 26px; }
+  .pending h2 { font-size: 22px; }
+  .pending li { background: var(--amber-bg); color: #7a4f06; border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; font-size: 17px; font-weight: 600; }
+  .pending li.empty { background: none; padding: 0; font-weight: 400; }
+  .empty { color: var(--muted); font-size: 17px; font-family: var(--script); font-size: 22px; }
   @media (max-width: 1000px) { main { grid-template-columns: 1fr; } section { min-height: 0; } }
-  footer { position: fixed; right: 24px; bottom: 18px; font-size: 15px; color: var(--muted);
-           border: 1px solid var(--line); background: var(--card); padding: 6px 12px; border-radius: 999px; }
-  .offline { position: fixed; left: 24px; bottom: 18px; font-size: 15px; color: var(--red); }
+  footer { position: fixed; right: 26px; bottom: 20px; font-family: var(--mono); font-size: 14px; color: var(--muted);
+           background: var(--sheet); padding: 7px 14px; border-radius: 999px; box-shadow: 0 8px 20px -12px rgba(60, 44, 20, .4); }
+  .offline { position: fixed; left: 26px; bottom: 20px; font-size: 15px; color: var(--red); }
 </style>
 </head>
 <body>
 <header><h1>Ahi</h1><span class="shop" id="shop"></span></header>
 <main>
   <section aria-labelledby="h-mandate">
-    <h2 id="h-mandate">Vekâlet <span class="version" id="version"></span></h2>
+    <h2 id="h-mandate">Vekâletname <span class="version" id="version"></span></h2>
     <ul id="items"></ul>
     <div class="rules" id="rules"></div>
   </section>
@@ -84,7 +100,7 @@ function render(s) {
   document.getElementById("shop").textContent = s.shop;
   document.getElementById("version").textContent = "sürüm " + m.version;
   document.getElementById("items").innerHTML = m.items.map(i =>
-    `<li class="item"><span class="name">${esc(i.name)}</span><span><span class="price">${esc(i.price)} TL</span>` +
+    `<li class="item"><span class="name">${esc(i.name)}</span><span class="dots"></span><span><span class="price">${esc(i.price)} TL</span>` +
     `<span class="stock ${esc(i.stock)}">${stockText[i.stock] || esc(i.stock)}</span></span></li>`).join("");
   const rules = [];
   for (const d of m.discounts) rules.push(`${esc(d.min_qty)} porsiyon ve üstüne en fazla yüzde ${esc(d.max_pct)} indirim`);
