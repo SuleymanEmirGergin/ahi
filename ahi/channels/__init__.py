@@ -23,9 +23,13 @@ class FakeOwnerChannel:
     sent: list[str] = field(default_factory=list)
     audio: dict[str, tuple[bytes, str]] = field(default_factory=dict)
     voice: list[bytes] = field(default_factory=list)
+    to: list[tuple[str, str]] = field(default_factory=list)  # messages to customers
 
     async def send(self, text: str) -> None:
         self.sent.append(text)
+
+    async def send_to(self, to: str, text: str) -> None:
+        self.to.append((to, text))
 
     async def send_audio(self, ogg: bytes) -> None:
         self.voice.append(ogg)

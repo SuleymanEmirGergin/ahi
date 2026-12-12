@@ -35,6 +35,7 @@ services:
       META_TOKEN: ${META_TOKEN:-}
       META_PHONE_NUMBER_ID: ${META_PHONE_NUMBER_ID:-}
       VOICE_REPLY: ${VOICE_REPLY:-true}
+      CUSTOMER_WHATSAPP: ${CUSTOMER_WHATSAPP:-true}
     expose:
       - "8000"
     depends_on:

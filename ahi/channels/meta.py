@@ -21,11 +21,14 @@ class MetaChannel(Dialog360Channel):
         return {"Authorization": f"Bearer {self.token}"}
 
     async def send(self, text: str) -> None:
+        await self.send_to(self.owner_id, text)
+
+    async def send_to(self, to: str, text: str) -> None:
         try:
             async with httpx.AsyncClient(timeout=15) as c:
                 r = await c.post(f"{GRAPH}/{self.phone_number_id}/messages", headers=self._auth(),
                                  json={"messaging_product": "whatsapp", "recipient_type": "individual",
-                                       "to": self.owner_id, "type": "text",
+                                       "to": to, "type": "text",
                                        "text": {"body": text[:MAX_TEXT]}})
                 r.raise_for_status()
         except httpx.HTTPError as e:

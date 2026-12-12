@@ -120,7 +120,7 @@ async def handle_owner(deps: Deps, msg: OwnerInbound) -> None:
             if await _resolve(deps, conn, r, "approved" if ans == "yes" else "denied", text):
                 verdict = "olur" if ans == "yes" else "olmaz"
                 await deps.owner_channel.send(
-                    f"Tamam, {_discount_text(r)} için '{verdict}' dedim, müşteriye ilettim.")
+                    f"Tamam, {_discount_text(r)}e '{verdict}' dedim, müşteriye ilettim.")
             return
         if questions:
             # the shop speaks for itself here: the owner's own words go to the customer ungated

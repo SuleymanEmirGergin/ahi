@@ -27,11 +27,18 @@ class Dialog360Channel:
             raise _safe(e) from None
 
     def parse(self, payload: dict) -> OwnerInbound | None:
+        return self._parse(payload, owner=True)
+
+    def parse_customer(self, payload: dict) -> OwnerInbound | None:
+        """A message to the shop's number from anyone but the owner."""
+        return self._parse(payload, owner=False)
+
+    def _parse(self, payload: dict, owner: bool) -> OwnerInbound | None:
         for entry in payload.get("entry") or []:
             for change in entry.get("changes") or []:
                 for m in (change.get("value") or {}).get("messages") or []:
                     sender = str(m.get("from") or m.get("from_user_id") or "")
-                    if not sender or sender != self.owner_id:
+                    if not sender or (sender == self.owner_id) != owner:
                         continue
                     if m.get("type") == "text":
                         return OwnerInbound(sender, (m.get("text") or {}).get("body"), None)

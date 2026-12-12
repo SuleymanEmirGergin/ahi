@@ -16,6 +16,7 @@ class VSettings(Settings):
     meta_phone_number_id: str = ""
     stt_backend: Literal["whisper"] = "whisper"
     whisper_model: str = "small"
+    customer_whatsapp: bool = False  # customers may order by writing to the shop's number too
     voice_reply: bool = False  # answer voice notes with a spoken reply too (Wiro TTS)
     shop_slug: str = "ornek-donerci"
     wiro_api_secret: SecretStr | None = None  # when the key and secret come as two variables

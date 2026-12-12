@@ -23,6 +23,7 @@ from ahi.channels import FakeOwnerChannel, OwnerChannel
 from ahi.channels.dialog360 import Dialog360Channel
 from ahi.channels.meta import MetaChannel
 from ahi.channels.telegram import TelegramChannel
+from ahi.customer import handle_customer
 from ahi.owner import handle_owner
 from ahi.settings import VSettings
 from ahi.tts import VoiceReply, synthesize
@@ -118,10 +119,23 @@ async def owner_hook_verify(token: str, request: Request) -> PlainTextResponse:
 async def owner_hook(token: str, request: Request, background: BackgroundTasks) -> dict:
     if not hmac.compare_digest(token.encode(), settings.owner_hook_token.encode()):
         raise HTTPException(404)
-    msg = app.state.deps.owner_channel.parse(await request.json())
+    ch, payload = app.state.deps.owner_channel, await request.json()
+    msg = ch.parse(payload)
     if msg:  # answer the webhook at once; a voice note takes seconds to transcribe
         background.add_task(_handle, msg)
+    elif settings.customer_whatsapp and hasattr(ch, "parse_customer") and (
+            cm := ch.parse_customer(payload)):
+        background.add_task(_handle_customer, cm)
     return {"ok": True}
+
+
+async def _handle_customer(msg) -> None:
+    ch = app.state.deps.owner_channel
+    try:
+        await handle_customer(app.state.deps, lambda t: ch.send_to(msg.sender, t),
+                              msg.sender, msg.text)
+    except Exception:
+        log.exception("customer message failed")
 
 
 def summary(kind: str, p: dict) -> str:
