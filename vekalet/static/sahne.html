@@ -108,9 +108,8 @@ function render(s) {
     : `<span class="big">KIRMIZI</span><span class="small">${a.bad_row ? "Satır #" + a.bad_row + ": " : ""}${esc(a.reason)}</span>`;
 
   document.getElementById("pending").innerHTML = s.pending.map(p => {
-    const pl = p.payload;
-    const text = pl.type === "discount" ? `İndirim isteği: yüzde ${esc(pl.pct)}`
-      : pl.type === "question" ? `Soru: ${esc(pl.question)}`
+    const text = p.type === "discount" ? `İndirim isteği: yüzde ${esc(p.pct)}`
+      : p.type === "question" ? "Müşteri sorusu"
       : "Vekâlet değişikliği onay bekliyor";
     return `<li>${text}</li>`;
   }).join("") || `<li class="empty">Yok</li>`;

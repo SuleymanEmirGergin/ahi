@@ -9,20 +9,20 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, model_validator
 
 Stock = Literal["var", "az", "bitti"]
 
 
 class Item(BaseModel):
-    name: str
-    price: Decimal
+    name: str = Field(min_length=1)
+    price: Decimal = Field(gt=0)
     stock: Stock = "var"
 
 
 class Discount(BaseModel):
-    min_qty: int
-    max_pct: Decimal
+    min_qty: int = Field(ge=1)
+    max_pct: Decimal = Field(gt=0, le=100)
 
 
 class Hours(BaseModel):
@@ -44,6 +44,13 @@ class Mandate(BaseModel):
     promises: list[str]
     remedies: list[str]
     health: list[HealthClaim]
+
+    @model_validator(mode="after")
+    def _unique_names(self):
+        names = [fold(i.name) for i in self.items]
+        if len(names) != len(set(names)):  # a duplicate would keep charging the old price
+            raise ValueError("menüde aynı isimde iki kalem var")
+        return self
 
 
 class MandateChange(BaseModel):
@@ -106,6 +113,8 @@ def apply_change(m: Mandate, ch: list[MandateChange]) -> Mandate:
                 new.discounts = [d for d in new.discounts if d.min_qty != c.min_qty]
                 new.discounts.append(Discount(min_qty=c.min_qty, max_pct=c.max_pct))
             case "remove_discount":
+                if c.min_qty is None:
+                    raise ValueError("remove_discount needs min_qty")
                 new.discounts = [d for d in new.discounts if d.min_qty != c.min_qty]
             case "set_hours":
                 new.hours = c.hours

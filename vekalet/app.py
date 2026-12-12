@@ -88,7 +88,7 @@ async def _handle(msg) -> None:
 
 @app.post("/hooks/owner/{token}")
 async def owner_hook(token: str, request: Request, background: BackgroundTasks) -> dict:
-    if not hmac.compare_digest(token, settings.owner_hook_token):
+    if not hmac.compare_digest(token.encode(), settings.owner_hook_token.encode()):
         raise HTTPException(404)
     msg = app.state.deps.owner_channel.parse(await request.json())
     if msg:  # answer the webhook at once; a voice note takes seconds to transcribe
@@ -110,11 +110,23 @@ def summary(kind: str, p: dict) -> str:
             return f"Teklif: {ask} → {verdict[p['verdict']]} {tail}".strip()
         case "order":
             return f"Sipariş alındı: {p['total']} TL"
-        case "owner_reply":
-            return f"Usta cevapladı: {p['answer']}"
+        case "owner_reply":  # status only: the owner's words can carry a customer's details
+            return {"approved": "Usta onayladı", "denied": "Usta reddetti"}.get(p["status"], kind)
         case "text_gate":
             return f"Metin kapısı: {'geçti' if p['verdict'] == 'approved' else p['rule']}"
     return kind
+
+
+_audit_memo: tuple[float, object] = (0.0, None)
+
+
+async def _audit_cached(c):
+    """The stage polls every second; one audit per second keeps it off the append lock."""
+    global _audit_memo
+    now = asyncio.get_running_loop().time()
+    if now - _audit_memo[0] >= 1.0:
+        _audit_memo = (now, await audit(c))
+    return _audit_memo[1]
 
 
 @app.get("/api/state")
@@ -123,7 +135,7 @@ async def state() -> dict:
     async with deps.pool.connection() as c:
         m = await store.current_mandate(c, deps.venue_id)
         rows = await store.ledger_rows(c, 15)
-        a = await audit(c)
+        a = await _audit_cached(c)
         pending = await store.pending_requests(c, deps.venue_id)
         name = (await (await c.execute("select name from venues where id = %s",
                                        (deps.venue_id,))).fetchone())[0]
@@ -131,7 +143,8 @@ async def state() -> dict:
             "ledger": [{"id": r["id"], "kind": r["kind"], "summary": summary(r["kind"], r["payload"]),
                         "at": r["at"].astimezone(IST).strftime("%H:%M:%S")} for r in rows],
             "audit": {"ok": a.ok, "bad_row": a.bad_row, "reason": a.reason, "rows": a.rows},
-            "pending": [{"kind": r.kind, "payload": r.payload} for r in pending]}
+            "pending": [{"kind": r.kind, "type": r.payload.get("type"), "pct": r.payload.get("pct")}
+                        for r in pending]}
 
 
 @app.get("/sahne")
@@ -140,7 +153,7 @@ async def sahne() -> FileResponse:
 
 
 def _check_token(token: str) -> None:
-    if not hmac.compare_digest(token, settings.mcp_path_token):
+    if not hmac.compare_digest(token.encode(), settings.mcp_path_token.encode()):
         raise HTTPException(404)
 
 
@@ -164,7 +177,7 @@ async def call_tool(token: str, name: str, request: Request) -> dict:
                 return await tools.quote(deps, QuoteRequest(**body))
             case "place_order":
                 return await tools.place_order(deps, str(body["quote_id"]),
-                                               bool(body["customer_confirmed"]), body.get("note"))
+                                               body["customer_confirmed"] is True, body.get("note"))
             case "order_status":
                 return await tools.order_status(deps, str(body["order_id"]))
             case "ask_shop":

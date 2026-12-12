@@ -9,7 +9,7 @@ from vekalet.mandate import Hours, Mandate, find_item
 
 
 class OrderLine(BaseModel):
-    name: str
+    name: str = Field(min_length=1, max_length=80)
     qty: int = Field(ge=1, le=50)
 
 

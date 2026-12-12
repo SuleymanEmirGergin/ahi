@@ -11,6 +11,8 @@ from decimal import Decimal
 import psycopg
 from psycopg import AsyncConnection
 
+from pydantic import ValidationError
+
 from vekalet.decide import QuoteRequest
 from vekalet.ledger import HEAD_KEY, LOCK_KEY, decision_payload, row_hash
 from vekalet.mandate import Mandate
@@ -59,11 +61,15 @@ async def audit(conn: AsyncConnection) -> AuditResult:
         if prev_hash != prev or hsh != row_hash(prev, kind, payload):
             return AuditResult(False, rid, "satır değiştirilmiş ya da araya satır girmiş", len(rows))
         prev = hsh
-        if kind == "mandate":
-            m = Mandate(**payload)
-            mandates[m.version] = m
-        elif why := _rerun(kind, payload, mandates):
-            return AuditResult(False, rid, why, len(rows))
+        try:
+            if kind == "mandate":
+                m = Mandate(**payload)
+                mandates[m.version] = m
+            elif why := _rerun(kind, payload, mandates):
+                return AuditResult(False, rid, why, len(rows))
+        except (KeyError, TypeError, ValueError, ValidationError):
+            # a row that cannot be rerun is itself a finding: red, not a crashed screen
+            return AuditResult(False, rid, "satır okunamıyor, yeniden hesaplanamadı", len(rows))
     if (h[0] if h else "") != prev:
         return AuditResult(False, None, "defterin sonundan satır silinmiş", len(rows))
     return AuditResult(True, None, None, len(rows))

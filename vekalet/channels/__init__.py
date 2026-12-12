@@ -1,4 +1,6 @@
 """The owner's chat channel: one phone, one person, who sets the mandate and answers requests."""
+MAX_TEXT = 3500  # Telegram refuses messages over 4096 characters
+
 from dataclasses import dataclass, field
 from typing import Protocol
 

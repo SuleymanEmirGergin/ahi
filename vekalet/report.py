@@ -4,12 +4,13 @@ from datetime import date
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from vekalet.mandate import MandateChange, readback
+from vekalet.mandate import Mandate, MandateChange, readback
 
 IST = ZoneInfo("Europe/Istanbul")
 
 
-def build_report(rows: list[dict], day: date) -> tuple[str, list[MandateChange]]:
+def build_report(rows: list[dict], day: date,
+                 m: Mandate | None = None) -> tuple[str, list[MandateChange]]:
     today = [r for r in rows if r["at"].astimezone(IST).date() == day]
     decisions = [r["payload"] for r in today if r["kind"] == "decision"]
     orders = sum(r["kind"] == "order" for r in today)
@@ -19,10 +20,14 @@ def build_report(rows: list[dict], day: date) -> tuple[str, list[MandateChange]]
             f"{len(asked)} istek ustaya soruldu.")
     wanted = [(Decimal(d["request"]["discount_pct"]), sum(i["qty"] for i in d["request"]["items"]))
               for d in asked if d.get("rule") == "DISCOUNT" and d["request"].get("discount_pct")]
-    if not wanted:
+    # a rate asked at least twice today that the mandate does not already allow
+    asked = Counter(p for p, _ in wanted)
+    open_ = [(p, min(q for pp, q in wanted if pp == p)) for p, n in asked.most_common() if n >= 2]
+    open_ = [(p, q) for p, q in open_
+             if not (m and any(d.max_pct >= p and d.min_qty <= q for d in m.discounts))]
+    if not open_:
         return text, []
-    pct = Counter(p for p, _ in wanted).most_common(1)[0][0]  # ties: the first one asked
-    qty = min(q for p, q in wanted if p == pct)
+    pct, qty = open_[0]  # ties: the first one asked
     change = MandateChange(op="add_discount", min_qty=qty, max_pct=pct)
     suggestion = readback([change], ask="Bunu vekâlete ekleyelim mi?").removeprefix("Anladığım: ")
     return f"{text} Öneri: {suggestion}", [change]

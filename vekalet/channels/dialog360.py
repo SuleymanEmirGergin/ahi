@@ -5,7 +5,8 @@ through Telegram; this channel is for the stage demo.
 """
 import httpx
 
-from vekalet.channels import OwnerInbound
+from vekalet.channels import MAX_TEXT, OwnerInbound
+from vekalet.channels.telegram import _safe
 
 SANDBOX = "https://waba-sandbox.360dialog.io"
 
@@ -15,18 +16,22 @@ class Dialog360Channel:
         self.key, self.owner_id, self.base = api_key, owner_id, base_url
 
     async def send(self, text: str) -> None:
-        async with httpx.AsyncClient(timeout=15) as c:
-            r = await c.post(f"{self.base}/v1/messages", headers={"D360-API-KEY": self.key},
-                             json={"messaging_product": "whatsapp", "recipient_type": "individual",
-                                   "to": self.owner_id, "type": "text", "text": {"body": text}})
-            r.raise_for_status()
+        try:
+            async with httpx.AsyncClient(timeout=15) as c:
+                r = await c.post(f"{self.base}/v1/messages", headers={"D360-API-KEY": self.key},
+                                 json={"messaging_product": "whatsapp",
+                                       "recipient_type": "individual", "to": self.owner_id,
+                                       "type": "text", "text": {"body": text[:MAX_TEXT]}})
+                r.raise_for_status()
+        except httpx.HTTPError as e:
+            raise _safe(e) from None
 
     def parse(self, payload: dict) -> OwnerInbound | None:
         for entry in payload.get("entry") or []:
             for change in entry.get("changes") or []:
                 for m in (change.get("value") or {}).get("messages") or []:
                     sender = str(m.get("from") or m.get("from_user_id") or "")
-                    if sender != self.owner_id:
+                    if not sender or sender != self.owner_id:
                         continue
                     if m.get("type") == "text":
                         return OwnerInbound(sender, (m.get("text") or {}).get("body"), None)

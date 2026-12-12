@@ -140,6 +140,23 @@ async def ledger_rows(conn: AsyncConnection, limit: int | None = None) -> list[d
             for r in await (await conn.execute(q)).fetchall()]
 
 
+async def attach_quote(conn: AsyncConnection, rid: UUID, quote_id: UUID) -> bool:
+    """Bind the first quote an approved request produced; False if one is bound already."""
+    cur = await conn.execute(
+        "update owner_requests set payload = payload || %s where id = %s"
+        " and not payload ? 'quote_id'", (Jsonb({"quote_id": str(quote_id)}), rid))
+    return cur.rowcount == 1
+
+
+async def fresh_approvals(conn: AsyncConnection, venue_id: UUID,
+                          minutes: int) -> list[OwnerRequest]:
+    rows = await (await conn.execute(
+        _REQ + " where venue_id = %s and kind = 'approval' and status = 'pending'"
+        " and created_at > now() - make_interval(mins => %s) order by created_at, id",
+        (venue_id, minutes))).fetchall()
+    return [OwnerRequest(*r) for r in rows]
+
+
 async def pending_requests(conn: AsyncConnection, venue_id: UUID) -> list[OwnerRequest]:
     rows = await (await conn.execute(
         _REQ + " where venue_id = %s and status = 'pending' order by created_at, id",
