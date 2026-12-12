@@ -15,7 +15,7 @@ INSTRUCTIONS = (
     "bir şeyi soru olarak ask_shop ile sor, kendin cevap uydurma.")
 
 mcp = FastMCP(
-    "Vekaletname", instructions=INSTRUCTIONS, stateless_http=True,
+    "Ahi", instructions=INSTRUCTIONS, stateless_http=True,
     streamable_http_path=f"/mcp/{VSettings().mcp_path_token}",
     # the public tunnel or domain sends its own Host header; the path token is the secret
     transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False))
