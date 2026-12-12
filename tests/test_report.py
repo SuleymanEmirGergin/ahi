@@ -31,3 +31,19 @@ def test_report_counts_and_suggests_discount():
 def test_report_ignores_other_days_and_suggests_nothing():
     text, changes = build_report([dec("ok"), order()], date(2026, 12, 13))
     assert "0 sipariş" in text and changes == []
+
+
+def test_suggested_min_qty_ignores_drinks():
+    from helpers import sample_mandate
+
+    from ahi.mandate import Item
+    m = sample_mandate()
+    m.items.append(Item(name="kola", price=Decimal(40), counts_for_discount=False))
+    m.discounts = []
+
+    def ask(qty):
+        r = dec("needs_owner", "DISCOUNT", pct=20, qty=qty)
+        r["payload"]["request"]["items"].append({"name": "kola", "qty": 5})
+        return r
+    _, changes = build_report([ask(5), ask(6)], date(2026, 12, 12), m)
+    assert changes == [MandateChange(op="add_discount", min_qty=5, max_pct=Decimal(20))]

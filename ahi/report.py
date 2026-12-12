@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from ahi.mandate import Mandate, MandateChange, readback
+from ahi.mandate import Mandate, MandateChange, find_item, readback
 
 IST = ZoneInfo("Europe/Istanbul")
 
@@ -18,7 +18,10 @@ def build_report(rows: list[dict], day: date,
     asked = [d for d in decisions if d["verdict"] == "needs_owner"]
     text = (f"Bugünün raporu: {orders} sipariş. {auto} teklif kendiliğinden geçti, "
             f"{len(asked)} istek ustaya soruldu.")
-    wanted = [(Decimal(d["request"]["discount_pct"]), sum(i["qty"] for i in d["request"]["items"]))
+    def bulk(items) -> int:  # the same count decide_quote uses: drinks do not count
+        return sum(i["qty"] for i in items
+                   if not m or (it := find_item(m, i["name"])) is None or it.counts_for_discount)
+    wanted = [(Decimal(d["request"]["discount_pct"]), bulk(d["request"]["items"]))
               for d in asked if d.get("rule") == "DISCOUNT" and d["request"].get("discount_pct")]
     # a rate asked at least twice today that the mandate does not already allow
     asked = Counter(p for p, _ in wanted)
