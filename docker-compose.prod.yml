@@ -36,6 +36,8 @@ services:
       META_PHONE_NUMBER_ID: ${META_PHONE_NUMBER_ID:-}
       VOICE_REPLY: ${VOICE_REPLY:-true}
       CUSTOMER_WHATSAPP: ${CUSTOMER_WHATSAPP:-true}
+      # which venue the app serves: set after `python -m ahi.cli reset data/<shop>.json` loaded it
+      SHOP_SLUG: ${SHOP_SLUG:-ornek-donerci}
     expose:
       - "8000"
     depends_on:
