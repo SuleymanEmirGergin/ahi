@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 
 from gishem.db import make_pool
 from gishem.llm import LLM
@@ -20,6 +20,7 @@ from vekalet.decide import QuoteRequest
 from vekalet.audit import audit
 from vekalet.channels import FakeOwnerChannel, OwnerChannel
 from vekalet.channels.dialog360 import Dialog360Channel
+from vekalet.channels.meta import MetaChannel
 from vekalet.channels.telegram import TelegramChannel
 from vekalet.owner import handle_owner
 from vekalet.settings import VSettings
@@ -35,6 +36,8 @@ settings = VSettings()
 def build_channel(s: VSettings) -> OwnerChannel:
     if s.owner_channel == "telegram":
         return TelegramChannel(s.telegram_bot_token.get_secret_value(), s.owner_id)
+    if s.owner_channel == "meta":
+        return MetaChannel(s.meta_token.get_secret_value(), s.meta_phone_number_id, s.owner_id)
     if s.owner_channel == "dialog360":
         return Dialog360Channel(s.dialog360_api_key.get_secret_value(), s.owner_id)
     return FakeOwnerChannel()
@@ -84,6 +87,18 @@ async def _handle(msg) -> None:
             await handle_owner(app.state.deps, msg)
         except Exception:
             log.exception("owner message failed")
+
+
+@app.get("/hooks/owner/{token}")
+async def owner_hook_verify(token: str, request: Request) -> PlainTextResponse:
+    """Meta's one-time webhook check: echo hub.challenge when hub.verify_token is ours."""
+    if not hmac.compare_digest(token.encode(), settings.owner_hook_token.encode()):
+        raise HTTPException(404)
+    q = request.query_params
+    if q.get("hub.mode") != "subscribe" or not hmac.compare_digest(
+            q.get("hub.verify_token", "").encode(), settings.owner_hook_token.encode()):
+        raise HTTPException(403)
+    return PlainTextResponse(q.get("hub.challenge", ""))
 
 
 @app.post("/hooks/owner/{token}")
