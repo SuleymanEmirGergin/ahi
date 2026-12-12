@@ -1,7 +1,7 @@
 """Append-only, hash-chained ledger of mandates, decisions, owner replies and orders.
 
 Same design as gishem's safety/gatelog.py, but each row keeps the inputs of its decision and
-the mandate version, so vekalet.audit can rerun the decision without the model.
+the mandate version, so ahi.audit can rerun the decision without the model.
 """
 import hashlib
 from datetime import datetime
@@ -12,8 +12,8 @@ from psycopg import AsyncConnection
 from psycopg.types.json import Jsonb
 
 from gishem.db import canonical_json
-from vekalet.decide import QuoteRequest, decide_quote
-from vekalet.mandate import Mandate
+from ahi.decide import QuoteRequest, decide_quote
+from ahi.mandate import Mandate
 
 LOCK_KEY = 0x6C656467  # "ledg": serializes appends and audits across connections
 HEAD_KEY = "ledger_head"

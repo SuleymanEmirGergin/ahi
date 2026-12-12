@@ -8,18 +8,18 @@ import httpx
 import pytest
 from helpers import at, current_version, ledger_kinds, req, sample_mandate, txt
 
-from vekalet import store
-from vekalet.audit import audit
-from vekalet.channels import telegram
-from vekalet.channels.telegram import TelegramChannel
-from vekalet.decide import decide_quote
-from vekalet.ledger import append
-from vekalet.mandate import MandateChange
-from vekalet.owner import handle_owner
-from vekalet.report import build_report
-from vekalet.roles import ProposedChanges
-from vekalet.textgate import check_text
-from vekalet.tools import ask_shop, menu, place_order, quote, wait_owner
+from ahi import store
+from ahi.audit import audit
+from ahi.channels import telegram
+from ahi.channels.telegram import TelegramChannel
+from ahi.decide import decide_quote
+from ahi.ledger import append
+from ahi.mandate import MandateChange
+from ahi.owner import handle_owner
+from ahi.report import build_report
+from ahi.roles import ProposedChanges
+from ahi.textgate import check_text
+from ahi.tools import ask_shop, menu, place_order, quote, wait_owner
 
 
 def _changes(*cs):
@@ -92,7 +92,7 @@ async def test_yes_with_condition_is_not_a_bare_yes(deps, fake_llm):
 
 # I2: a bare yes goes to the discount, not to an older open question, and stale asks expire
 async def test_bare_yes_goes_to_discount_not_question(deps, fake_llm):
-    from vekalet.roles import ShopAnswer
+    from ahi.roles import ShopAnswer
     fake_llm.returns(ShopAnswer(answer=None, out_of_mandate=True))
     a = await ask_shop(deps, "Dürüm glutensiz mi?")
     q = await quote(deps, req(("tavuk döner dürüm", 2), pct=20))
@@ -193,6 +193,6 @@ def test_ascii_and_dotted_names_match():
 # I9: the open stage API shows no free text from owner replies
 def test_stage_summary_hides_owner_words(monkeypatch):
     monkeypatch.setenv("CUSTOMER_HASH_SALT", "x")
-    from vekalet.app import summary
+    from ahi.app import summary
     s = summary("owner_reply", {"status": "approved", "answer": "Ali Bey 0532 000 00 00"})
     assert "0532" not in s and s == "Usta onayladı"

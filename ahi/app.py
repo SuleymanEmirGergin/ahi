@@ -15,16 +15,16 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from gishem.db import make_pool
 from gishem.llm import LLM
 from gishem.llm.backends import OpenAICompatBackend
-from vekalet import mcp_server, store, tools
-from vekalet.decide import QuoteRequest
-from vekalet.audit import audit
-from vekalet.channels import FakeOwnerChannel, OwnerChannel
-from vekalet.channels.dialog360 import Dialog360Channel
-from vekalet.channels.meta import MetaChannel
-from vekalet.channels.telegram import TelegramChannel
-from vekalet.owner import handle_owner
-from vekalet.settings import VSettings
-from vekalet.tools import Deps
+from ahi import mcp_server, store, tools
+from ahi.decide import QuoteRequest
+from ahi.audit import audit
+from ahi.channels import FakeOwnerChannel, OwnerChannel
+from ahi.channels.dialog360 import Dialog360Channel
+from ahi.channels.meta import MetaChannel
+from ahi.channels.telegram import TelegramChannel
+from ahi.owner import handle_owner
+from ahi.settings import VSettings
+from ahi.tools import Deps
 
 if sys.platform == "win32":
     asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
@@ -48,7 +48,7 @@ async def build_deps(s: VSettings, pool) -> Deps:
         row = await (await c.execute("select id from venues where slug = %s",
                                      (s.shop_slug,))).fetchone()
     if row is None:
-        raise RuntimeError(f"no venue {s.shop_slug}: run python -m vekalet.cli load data/shop.json")
+        raise RuntimeError(f"no venue {s.shop_slug}: run python -m ahi.cli load data/shop.json")
     key = s.wiro_api_key.get_secret_value() if s.wiro_api_key else "missing"
     return Deps(pool=pool, venue_id=row[0],
                 llm=LLM(s, pool, OpenAICompatBackend(s.wiro_base_url, key)),

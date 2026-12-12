@@ -31,7 +31,7 @@ async def conn():
         except UnsafeDatabase as e:
             pytest.exit(f"refusing to reset: {e}")
         await c.execute("drop schema public cascade; create schema public;")
-        for name in ("schema.sql", "vekalet.sql"):
+        for name in ("schema.sql", "ahi.sql"):
             if (DB / name).exists():
                 await c.execute((DB / name).read_text(encoding="utf-8"))
         yield c
@@ -80,9 +80,9 @@ async def deps(pool, venue, fake_llm):
 
     from gishem.llm import LLM
     from gishem.llm.backends import FakeBackend
-    from vekalet.channels import FakeOwnerChannel
-    from vekalet.store import save_mandate
-    from vekalet.tools import Deps
+    from ahi.channels import FakeOwnerChannel
+    from ahi.store import save_mandate
+    from ahi.tools import Deps
 
     async with pool.connection() as c:
         await save_mandate(c, venue, sample_mandate())

@@ -7,9 +7,9 @@ from uuid import UUID
 from psycopg import AsyncConnection
 from psycopg.types.json import Jsonb
 
-from vekalet.decide import Decision, QuoteRequest
-from vekalet.ledger import append
-from vekalet.mandate import Mandate
+from ahi.decide import Decision, QuoteRequest
+from ahi.ledger import append
+from ahi.mandate import Mandate
 
 QUOTE_TTL = timedelta(minutes=15)
 

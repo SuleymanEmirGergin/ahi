@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from vekalet.mandate import Mandate, MandateChange, readback
+from ahi.mandate import Mandate, MandateChange, readback
 
 IST = ZoneInfo("Europe/Istanbul")
 

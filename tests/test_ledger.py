@@ -1,7 +1,7 @@
 from helpers import at, req, sample_mandate, seed_mandate
 
-from vekalet.audit import audit
-from vekalet.ledger import append, decision_payload
+from ahi.audit import audit
+from ahi.ledger import append, decision_payload
 
 M = sample_mandate()
 

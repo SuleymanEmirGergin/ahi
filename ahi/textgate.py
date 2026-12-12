@@ -7,7 +7,7 @@ from uuid import UUID
 from gishem.contracts import ProposedAction
 from gishem.safety.gate import Denial, GateContext, check
 from gishem.venue.facts import number_tokens
-from vekalet.mandate import Mandate, fold
+from ahi.mandate import Mandate, fold
 
 # folded stems: "gluten" catches "glutensiz" and "gluten yok", "alerj" catches "alerji yapmaz"
 HEALTH_STEMS: tuple[str, ...] = ("gluten", "vegan", "vejetaryen", "alerj", "laktoz", "fistik",

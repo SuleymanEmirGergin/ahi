@@ -1,4 +1,4 @@
-"""python -m vekalet.cli init | schema | load <shop.json> | reset [shop.json] | tamper <row_id> | report"""
+"""python -m ahi.cli init | schema | load <shop.json> | reset [shop.json] | tamper <row_id> | report"""
 import asyncio
 import sys
 from pathlib import Path
@@ -6,9 +6,9 @@ from pathlib import Path
 import psycopg
 from psycopg.types.json import Jsonb
 
-from vekalet.mandate import load_shop
-from vekalet.settings import VSettings
-from vekalet.store import save_mandate
+from ahi.mandate import load_shop
+from ahi.settings import VSettings
+from ahi.store import save_mandate
 
 DB = Path(__file__).resolve().parent.parent / "db"
 SHOP = Path(__file__).resolve().parent.parent / "data" / "shop.json"
@@ -33,7 +33,7 @@ async def reset(c, path: str = str(SHOP)) -> None:
 async def schema(c) -> None:
     exists = await (await c.execute("select to_regclass('public.ledger')")).fetchone()
     if exists[0] is None:
-        for name in ("schema.sql", "vekalet.sql"):
+        for name in ("schema.sql", "ahi.sql"):
             await c.execute((DB / name).read_text(encoding="utf-8"))
         print("şema kuruldu")
 
@@ -48,9 +48,9 @@ async def report(c) -> None:
     from datetime import datetime
     from zoneinfo import ZoneInfo
 
-    from vekalet.app import build_channel
-    from vekalet.owner import send_report
-    from vekalet.tools import Deps
+    from ahi.app import build_channel
+    from ahi.owner import send_report
+    from ahi.tools import Deps
     s = VSettings()
     row = await (await c.execute("select id from venues where slug = %s", (s.shop_slug,))).fetchone()
     deps = Deps(pool=None, venue_id=row[0], llm=None, owner_channel=build_channel(s),

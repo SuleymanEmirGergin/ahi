@@ -4,15 +4,15 @@ import re
 
 from pydantic import ValidationError
 
-from vekalet import store
-from vekalet.channels import OwnerInbound
-from vekalet.decide import QuoteRequest, decide_quote
-from vekalet.ledger import append
-from vekalet.report import build_report
-from vekalet.mandate import Mandate, MandateChange, apply_change, fold, readback
-from vekalet.roles import propose_change
-from vekalet.stt import transcribe
-from vekalet.tools import Deps
+from ahi import store
+from ahi.channels import OwnerInbound
+from ahi.decide import QuoteRequest, decide_quote
+from ahi.ledger import append
+from ahi.report import build_report
+from ahi.mandate import Mandate, MandateChange, apply_change, fold, readback
+from ahi.roles import propose_change
+from ahi.stt import transcribe
+from ahi.tools import Deps
 
 log = logging.getLogger(__name__)
 

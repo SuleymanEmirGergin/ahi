@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from helpers import bump_price, ledger_kinds, req, set_kill_flag
 
-from vekalet.tools import menu, order_status, place_order, quote
+from ahi.tools import menu, order_status, place_order, quote
 
 
 async def test_quote_then_order_once(deps):
@@ -49,16 +49,16 @@ async def test_quote_returns_strings(deps):
 
 
 async def test_answer_inside_mandate(deps, fake_llm):
-    from vekalet.roles import ShopAnswer
-    from vekalet.tools import ask_shop
+    from ahi.roles import ShopAnswer
+    from ahi.tools import ask_shop
     fake_llm.returns(ShopAnswer(answer="Mercimek çorbası vejetaryen.", out_of_mandate=False))
     assert (await ask_shop(deps, "Çorba vejetaryen mi?"))["status"] == "answered"
     assert await ledger_kinds(deps) == ["mandate", "text_gate"]
 
 
 async def test_gate_denied_answer_goes_to_owner(deps, fake_llm):
-    from vekalet.roles import ShopAnswer
-    from vekalet.tools import ask_shop
+    from ahi.roles import ShopAnswer
+    from ahi.tools import ask_shop
     fake_llm.returns(ShopAnswer(answer="Dürüm glutensiz.", out_of_mandate=False))
     r = await ask_shop(deps, "Dürüm glutensiz mi?")
     assert r["status"] == "asked_owner" and "glutensiz" in deps.owner_channel.sent[-1]
@@ -67,9 +67,9 @@ async def test_gate_denied_answer_goes_to_owner(deps, fake_llm):
 async def test_owner_free_text_answer_returned(deps, fake_llm):
     from helpers import txt
 
-    from vekalet.owner import handle_owner
-    from vekalet.roles import ShopAnswer
-    from vekalet.tools import ask_shop, wait_owner
+    from ahi.owner import handle_owner
+    from ahi.roles import ShopAnswer
+    from ahi.tools import ask_shop, wait_owner
     fake_llm.returns(ShopAnswer(answer=None, out_of_mandate=True))
     r = await ask_shop(deps, "Acılı yapabilir misiniz?")
     await handle_owner(deps, txt("Yaparız, not düşün."))

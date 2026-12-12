@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel
 
 from gishem.llm import LLM, Abstain, BudgetExceeded
-from vekalet.mandate import Mandate, MandateChange
+from ahi.mandate import Mandate, MandateChange
 
 PROPOSE = """You turn a Turkish restaurant owner's message into changes to the shop's mandate.
 The mandate is the JSON below: menu items with price and stock (var, az, bitti), discount rules

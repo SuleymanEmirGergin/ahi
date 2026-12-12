@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from vekalet.mandate import Hours, Mandate, find_item
+from ahi.mandate import Hours, Mandate, find_item
 
 
 class OrderLine(BaseModel):

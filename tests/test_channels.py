@@ -1,9 +1,9 @@
 import pytest
 
-from vekalet.channels import OwnerInbound
-from vekalet.channels.dialog360 import Dialog360Channel
-from vekalet.channels.meta import MetaChannel
-from vekalet.channels.telegram import TelegramChannel
+from ahi.channels import OwnerInbound
+from ahi.channels.dialog360 import Dialog360Channel
+from ahi.channels.meta import MetaChannel
+from ahi.channels.telegram import TelegramChannel
 
 
 def d360_text(sender, text):
@@ -55,7 +55,7 @@ from functools import partial  # noqa: E402
 
 import httpx  # noqa: E402
 
-from vekalet.channels import meta  # noqa: E402
+from ahi.channels import meta  # noqa: E402
 
 
 def _meta_with(monkeypatch, handler):
@@ -100,7 +100,7 @@ def test_meta_webhook_verification(monkeypatch):
     monkeypatch.setenv("CUSTOMER_HASH_SALT", "x")
     from fastapi.testclient import TestClient
 
-    from vekalet.app import app, settings
+    from ahi.app import app, settings
     c = TestClient(app)  # no lifespan: the check needs no database
     q = {"hub.mode": "subscribe", "hub.challenge": "1234"}
     ok = c.get(f"/hooks/owner/{settings.owner_hook_token}",

@@ -3,8 +3,8 @@ from decimal import Decimal
 
 from helpers import at, req, sample_mandate
 
-from vekalet.decide import decide_quote
-from vekalet.mandate import Hours
+from ahi.decide import decide_quote
+from ahi.mandate import Hours
 
 M = sample_mandate()
 

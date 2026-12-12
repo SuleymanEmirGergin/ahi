@@ -13,12 +13,12 @@ from uuid import UUID
 from psycopg_pool import AsyncConnectionPool
 
 from gishem.llm import LLM
-from vekalet import store
-from vekalet.channels import OwnerChannel
-from vekalet.decide import Decision, QuoteRequest, decide_quote, open_for_delivery
-from vekalet.ledger import append, decision_payload
-from vekalet.roles import answer_question
-from vekalet.textgate import text_gate_payload
+from ahi import store
+from ahi.channels import OwnerChannel
+from ahi.decide import Decision, QuoteRequest, decide_quote, open_for_delivery
+from ahi.ledger import append, decision_payload
+from ahi.roles import answer_question
+from ahi.textgate import text_gate_payload
 
 log = logging.getLogger(__name__)
 QUESTION_MAX, NOTE_MAX = 500, 200

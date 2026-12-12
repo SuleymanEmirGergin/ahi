@@ -4,9 +4,9 @@ from decimal import Decimal
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 
-from vekalet import tools
-from vekalet.decide import OrderLine, QuoteRequest
-from vekalet.settings import VSettings
+from ahi import tools
+from ahi.decide import OrderLine, QuoteRequest
+from ahi.settings import VSettings
 
 INSTRUCTIONS = (
     "Bu araçlar bir lokantanın vekâletli sipariş kapısıdır. Fiyatı ve toplamı asla kendin "

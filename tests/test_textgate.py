@@ -1,8 +1,8 @@
 from helpers import at, sample_mandate, seed_mandate
 
-from vekalet.audit import audit
-from vekalet.ledger import append
-from vekalet.textgate import check_text
+from ahi.audit import audit
+from ahi.ledger import append
+from ahi.textgate import check_text
 
 M = sample_mandate()
 

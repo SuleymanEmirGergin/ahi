@@ -3,11 +3,11 @@ from decimal import Decimal
 from helpers import (current_version, fake_transcribe, is_killed_flag, owner_reply_count, req,
                      txt, voice)
 
-from vekalet import owner
-from vekalet.mandate import MandateChange
-from vekalet.owner import handle_owner
-from vekalet.roles import ProposedChanges
-from vekalet.tools import menu, quote, wait_owner
+from ahi import owner
+from ahi.mandate import MandateChange
+from ahi.owner import handle_owner
+from ahi.roles import ProposedChanges
+from ahi.tools import menu, quote, wait_owner
 
 
 async def test_stop_and_resume(deps):

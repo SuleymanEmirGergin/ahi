@@ -6,9 +6,9 @@ Free-form text reaches the owner only within 24 hours of his last message to the
 """
 import httpx
 
-from vekalet.channels import MAX_TEXT
-from vekalet.channels.dialog360 import Dialog360Channel
-from vekalet.channels.telegram import _safe
+from ahi.channels import MAX_TEXT
+from ahi.channels.dialog360 import Dialog360Channel
+from ahi.channels.telegram import _safe
 
 GRAPH = "https://graph.facebook.com/v23.0"
 

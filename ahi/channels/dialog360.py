@@ -5,8 +5,8 @@ through Telegram; this channel is for the stage demo.
 """
 import httpx
 
-from vekalet.channels import MAX_TEXT, OwnerInbound
-from vekalet.channels.telegram import _safe
+from ahi.channels import MAX_TEXT, OwnerInbound
+from ahi.channels.telegram import _safe
 
 SANDBOX = "https://waba-sandbox.360dialog.io"
 

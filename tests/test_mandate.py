@@ -2,7 +2,7 @@ from decimal import Decimal
 
 from helpers import sample_mandate
 
-from vekalet.mandate import MandateChange, apply_change, find_item, load_shop, readback
+from ahi.mandate import MandateChange, apply_change, find_item, load_shop, readback
 
 M = sample_mandate()
 

@@ -3,8 +3,8 @@ from datetime import datetime, time
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from vekalet.decide import OrderLine, QuoteRequest
-from vekalet.mandate import Discount, HealthClaim, Hours, Item, Mandate
+from ahi.decide import OrderLine, QuoteRequest
+from ahi.mandate import Discount, HealthClaim, Hours, Item, Mandate
 
 IST = ZoneInfo("Europe/Istanbul")
 
@@ -37,13 +37,13 @@ def at(hhmm: str) -> datetime:
 
 
 async def seed_mandate(conn, venue, m: Mandate) -> int:
-    from vekalet.ledger import append
+    from ahi.ledger import append
     return await append(conn, venue, "mandate", m.model_dump(mode="json"))
 
 
 async def bump_price(deps, name: str, price: Decimal) -> None:
-    from vekalet.mandate import MandateChange, apply_change
-    from vekalet.store import current_mandate, save_mandate
+    from ahi.mandate import MandateChange, apply_change
+    from ahi.store import current_mandate, save_mandate
     async with deps.pool.connection() as c:
         m = await current_mandate(c, deps.venue_id)
         await save_mandate(c, deps.venue_id,
@@ -56,18 +56,18 @@ async def ledger_kinds(deps) -> list[str]:
 
 
 async def set_kill_flag(deps, on: bool) -> None:
-    from vekalet.store import set_kill
+    from ahi.store import set_kill
     async with deps.pool.connection() as c:
         await set_kill(c, on)
 
 
 def txt(text: str):
-    from vekalet.channels import OwnerInbound
+    from ahi.channels import OwnerInbound
     return OwnerInbound("111", text, None)
 
 
 def voice(ref: str):
-    from vekalet.channels import OwnerInbound
+    from ahi.channels import OwnerInbound
     return OwnerInbound("111", None, ref)
 
 
@@ -78,7 +78,7 @@ def fake_transcribe(result: str):
 
 
 async def is_killed_flag(deps) -> bool:
-    from vekalet.store import is_killed
+    from ahi.store import is_killed
     async with deps.pool.connection() as c:
         return await is_killed(c)
 
@@ -90,6 +90,6 @@ async def owner_reply_count(deps) -> int:
 
 
 async def current_version(deps) -> int:
-    from vekalet.store import current_mandate
+    from ahi.store import current_mandate
     async with deps.pool.connection() as c:
         return (await current_mandate(c, deps.venue_id)).version

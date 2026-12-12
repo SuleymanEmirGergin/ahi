@@ -1,7 +1,7 @@
 """Telegram Bot API: unlimited and free, and voice notes can be downloaded."""
 import httpx
 
-from vekalet.channels import MAX_TEXT, OwnerInbound
+from ahi.channels import MAX_TEXT, OwnerInbound
 
 API = "https://api.telegram.org"
 

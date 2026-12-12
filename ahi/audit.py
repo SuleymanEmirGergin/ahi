@@ -1,6 +1,6 @@
 """Independent auditor: checks the hash chain, then reruns every decision from its stored inputs.
 
-No model is called. Run as `python -m vekalet.audit`.
+No model is called. Run as `python -m ahi.audit`.
 """
 import asyncio
 import sys
@@ -13,10 +13,10 @@ from psycopg import AsyncConnection
 
 from pydantic import ValidationError
 
-from vekalet.decide import QuoteRequest
-from vekalet.ledger import HEAD_KEY, LOCK_KEY, decision_payload, row_hash
-from vekalet.mandate import Mandate
-from vekalet.textgate import text_gate_payload
+from ahi.decide import QuoteRequest
+from ahi.ledger import HEAD_KEY, LOCK_KEY, decision_payload, row_hash
+from ahi.mandate import Mandate
+from ahi.textgate import text_gate_payload
 
 
 @dataclass

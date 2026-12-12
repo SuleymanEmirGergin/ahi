@@ -2,8 +2,8 @@ from datetime import date, datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from vekalet.mandate import MandateChange
-from vekalet.report import build_report
+from ahi.mandate import MandateChange
+from ahi.report import build_report
 
 AT = datetime(2026, 12, 12, 13, 0, tzinfo=ZoneInfo("Europe/Istanbul"))
 
