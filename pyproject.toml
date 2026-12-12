@@ -17,6 +17,7 @@ dependencies = [
     "openai>=2,<3",  # 3.x moved to httpx2, which respx cannot mock
     "mcp>=1.10,<2",
     "faster-whisper",
+    "av<19",  # av 19 dropped metadata_errors, which faster-whisper 1.2 passes to av.open
     "tzdata; sys_platform == \"win32\"",
 ]
 

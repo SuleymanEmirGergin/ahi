@@ -11,6 +11,8 @@ COPY data ./data
 RUN pip install -e . \
  && python -c "from faster_whisper import WhisperModel; WhisperModel('small', device='cpu', compute_type='int8')" \
  && useradd --system --uid 10001 ahi
+# the model is baked in at build time: no hub lookups (and permission noise) per voice note
+ENV HF_HUB_OFFLINE=1
 USER ahi
 EXPOSE 8000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --retries=5 \
