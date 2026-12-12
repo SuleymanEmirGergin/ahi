@@ -1,4 +1,4 @@
-"""python -m vekalet.cli init | schema | load <shop.json> | reset | tamper <row_id> | report"""
+"""python -m vekalet.cli init | schema | load <shop.json> | reset [shop.json] | tamper <row_id> | report"""
 import asyncio
 import sys
 from pathlib import Path
@@ -24,10 +24,10 @@ async def load(c, path: str) -> None:
     print(f"yüklendi: {info.name}, vekâlet sürüm {m.version}")
 
 
-async def reset(c) -> None:
+async def reset(c, path: str = str(SHOP)) -> None:
     await c.execute("truncate v_orders, v_quotes, owner_requests, ledger, mandates")
     await c.execute("delete from kv where key in ('ledger_head', 'kill')")
-    await load(c, str(SHOP))
+    await load(c, path)
 
 
 async def schema(c) -> None:
@@ -72,6 +72,8 @@ async def main(args: list[str]) -> None:
                 await load(c, path)
             case ["reset"]:
                 await reset(c)
+            case ["reset", path]:  # swap in the real shop: wipes the demo ledger first
+                await reset(c, path)
             case ["tamper", row_id]:
                 await tamper(c, int(row_id))
             case ["report"]:
