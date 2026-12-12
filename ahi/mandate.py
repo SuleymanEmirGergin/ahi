@@ -18,6 +18,7 @@ class Item(BaseModel):
     name: str = Field(min_length=1)
     price: Decimal = Field(gt=0)
     stock: Stock = "var"
+    counts_for_discount: bool = True  # false for drinks: "5'li dürüm" counts food only
 
 
 class Discount(BaseModel):

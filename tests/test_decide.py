@@ -4,7 +4,7 @@ from decimal import Decimal
 from helpers import at, req, sample_mandate
 
 from ahi.decide import decide_quote
-from ahi.mandate import Hours
+from ahi.mandate import Hours, Item
 
 M = sample_mandate()
 
@@ -51,3 +51,23 @@ def test_past_midnight_hours():
     late = M.model_copy(update={"hours": Hours(open=time(11), close=time(2), delivery_until=time(2))})
     assert decide_quote(late, req(("tavuk döner dürüm", 1)), at("01:30")).verdict == "ok"
     assert decide_quote(late, req(("tavuk döner dürüm", 1)), at("03:00")).rule == "HOURS"
+
+
+def test_drinks_do_not_count_toward_discount_qty():
+    m = M.model_copy(deep=True)
+    m.items.append(Item(name="ayran", price=Decimal(30), counts_for_discount=False))
+    d = decide_quote(m, req(("tavuk döner dürüm", 5), ("ayran", 5), pct=10), at("12:00"))
+    assert (d.verdict, d.rule) == ("needs_owner", "DISCOUNT")
+
+
+def test_zurna56_tiers_load():
+    import json
+    from pathlib import Path
+
+    from ahi.mandate import Mandate
+    data = json.loads(Path(__file__).parent.parent.joinpath("data/zurna56.json").read_text("utf-8"))
+    z = Mandate.model_validate(data["mandate"])
+    d = decide_quote(z, req(("tam zurna dürüm", 5), ("kutu kola", 5), pct=5), at("12:00"))
+    assert d.verdict == "ok" and d.total == Decimal("1045.00")
+    d = decide_quote(z, req(("tam zurna dürüm", 10), pct=20), at("12:00"))
+    assert (d.verdict, d.rule) == ("needs_owner", "DISCOUNT")

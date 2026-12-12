@@ -1,0 +1,151 @@
+{
+  "shop": {
+    "slug": "zurna-56",
+    "name": "Zurna 56"
+  },
+  "mandate": {
+    "version": 1,
+    "items": [
+      {
+        "name": "tam zurna dürüm",
+        "price": "160",
+        "stock": "var"
+      },
+      {
+        "name": "etibol zurna dürüm",
+        "price": "220",
+        "stock": "var"
+      },
+      {
+        "name": "mega zurna dürüm",
+        "price": "280",
+        "stock": "var"
+      },
+      {
+        "name": "yarım zurna dürüm",
+        "price": "80",
+        "stock": "var"
+      },
+      {
+        "name": "tam ekmek tavuk döner",
+        "price": "160",
+        "stock": "var"
+      },
+      {
+        "name": "yarım ekmek tavuk döner",
+        "price": "80",
+        "stock": "var"
+      },
+      {
+        "name": "tombik tavuk döner",
+        "price": "80",
+        "stock": "var"
+      },
+      {
+        "name": "kilo tavuk döner",
+        "price": "600",
+        "stock": "var"
+      },
+      {
+        "name": "büyük ayran",
+        "price": "40",
+        "stock": "var",
+        "counts_for_discount": false
+      },
+      {
+        "name": "küçük ayran",
+        "price": "30",
+        "stock": "var",
+        "counts_for_discount": false
+      },
+      {
+        "name": "açık ayran",
+        "price": "50",
+        "stock": "var",
+        "counts_for_discount": false
+      },
+      {
+        "name": "kutu kola",
+        "price": "60",
+        "stock": "var",
+        "counts_for_discount": false
+      },
+      {
+        "name": "kutu fanta",
+        "price": "60",
+        "stock": "var",
+        "counts_for_discount": false
+      },
+      {
+        "name": "kutu sprite",
+        "price": "60",
+        "stock": "var",
+        "counts_for_discount": false
+      },
+      {
+        "name": "kutu yedigün",
+        "price": "60",
+        "stock": "var",
+        "counts_for_discount": false
+      },
+      {
+        "name": "şalgam",
+        "price": "50",
+        "stock": "var",
+        "counts_for_discount": false
+      },
+      {
+        "name": "acılı şalgam",
+        "price": "60",
+        "stock": "var",
+        "counts_for_discount": false
+      },
+      {
+        "name": "limonata",
+        "price": "60",
+        "stock": "var",
+        "counts_for_discount": false
+      },
+      {
+        "name": "mineral suyu",
+        "price": "40",
+        "stock": "var",
+        "counts_for_discount": false
+      },
+      {
+        "name": "meyveli soda",
+        "price": "40",
+        "stock": "var",
+        "counts_for_discount": false
+      },
+      {
+        "name": "su",
+        "price": "20",
+        "stock": "var",
+        "counts_for_discount": false
+      }
+    ],
+    "discounts": [
+      {
+        "min_qty": 5,
+        "max_pct": "5"
+      },
+      {
+        "min_qty": 10,
+        "max_pct": "10"
+      },
+      {
+        "min_qty": 20,
+        "max_pct": "20"
+      }
+    ],
+    "hours": {
+      "open": "09:00",
+      "close": "22:00",
+      "delivery_until": "21:30"
+    },
+    "promises": [],
+    "remedies": [],
+    "health": []
+  }
+}

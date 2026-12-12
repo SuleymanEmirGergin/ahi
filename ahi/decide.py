@@ -48,19 +48,20 @@ def decide_quote(m: Mandate, req: QuoteRequest, now: datetime,
     if not open_for_delivery(m.hours, now.time()):
         return _no("HOURS", f"paket servis {m.hours.open:%H:%M}-{m.hours.delivery_until:%H:%M} arası")
     lines = []
+    bulk_qty = 0
     for r in req.items:
         item = find_item(m, r.name)
         if item is None:
             return _no("MENU", f"'{r.name}' menüde yok. Menü: " + ", ".join(i.name for i in m.items))
         if item.stock == "bitti":
             return _no("STOCK", f"{item.name} bitti")
+        bulk_qty += r.qty if item.counts_for_discount else 0
         lines.append(PricedLine(name=item.name, qty=r.qty, unit_price=item.price,
                                 line_total=item.price * r.qty))
     subtotal = sum((ln.line_total for ln in lines), Decimal(0))
     pct = req.discount_pct or Decimal(0)
     if pct:
-        qty = sum(ln.qty for ln in lines)
-        allowed = max((d.max_pct for d in m.discounts if qty >= d.min_qty), default=Decimal(0))
+        allowed = max((d.max_pct for d in m.discounts if bulk_qty >= d.min_qty), default=Decimal(0))
         if owner_pct is not None:
             allowed = max(allowed, owner_pct)
         if pct > allowed:
