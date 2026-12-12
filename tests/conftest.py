@@ -8,6 +8,11 @@ from dbguard import UnsafeDatabase, check_connected_database, url_path_is_test
 
 from gishem.config import Settings
 from gishem.db import make_pool
+from ahi.settings import VSettings
+
+# tests see only the environment they set, never a developer's .env
+for _cls in (Settings, VSettings):
+    _cls.model_config["env_file"] = None
 
 # psycopg async cannot run on the Windows Proactor loop.
 if sys.platform == "win32":

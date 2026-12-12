@@ -22,9 +22,13 @@ class OwnerChannel(Protocol):
 class FakeOwnerChannel:
     sent: list[str] = field(default_factory=list)
     audio: dict[str, tuple[bytes, str]] = field(default_factory=dict)
+    voice: list[bytes] = field(default_factory=list)
 
     async def send(self, text: str) -> None:
         self.sent.append(text)
+
+    async def send_audio(self, ogg: bytes) -> None:
+        self.voice.append(ogg)
 
     def parse(self, payload: dict) -> OwnerInbound | None:
         return OwnerInbound(payload["sender"], payload.get("text"), payload.get("audio_ref"))

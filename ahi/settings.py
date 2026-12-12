@@ -16,4 +16,15 @@ class VSettings(Settings):
     meta_phone_number_id: str = ""
     stt_backend: Literal["whisper"] = "whisper"
     whisper_model: str = "small"
+    voice_reply: bool = False  # answer voice notes with a spoken reply too (Wiro TTS)
     shop_slug: str = "ornek-donerci"
+    wiro_api_secret: SecretStr | None = None  # when the key and secret come as two variables
+
+    def wiro_credentials(self) -> str | None:
+        """"key:secret" for a signing Wiro project, the bare key otherwise."""
+        if not self.wiro_api_key:
+            return None
+        key = self.wiro_api_key.get_secret_value()
+        if self.wiro_api_secret and ":" not in key:
+            key = f"{key}:{self.wiro_api_secret.get_secret_value()}"
+        return key

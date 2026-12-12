@@ -31,6 +31,22 @@ class MetaChannel(Dialog360Channel):
         except httpx.HTTPError as e:
             raise _safe(e) from None
 
+    async def send_audio(self, ogg: bytes) -> None:
+        """Upload an OGG/Opus clip, then send it as a voice note."""
+        try:
+            async with httpx.AsyncClient(timeout=30) as c:
+                up = await c.post(f"{GRAPH}/{self.phone_number_id}/media", headers=self._auth(),
+                                  data={"messaging_product": "whatsapp", "type": "audio/ogg"},
+                                  files={"file": ("ahi.ogg", ogg, "audio/ogg")})
+                up.raise_for_status()
+                r = await c.post(f"{GRAPH}/{self.phone_number_id}/messages", headers=self._auth(),
+                                 json={"messaging_product": "whatsapp", "recipient_type": "individual",
+                                       "to": self.owner_id, "type": "audio",
+                                       "audio": {"id": up.json()["id"]}})
+                r.raise_for_status()
+        except httpx.HTTPError as e:
+            raise _safe(e) from None
+
     async def fetch_audio(self, ref: str) -> tuple[bytes, str]:
         try:
             async with httpx.AsyncClient(timeout=30) as c:

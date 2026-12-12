@@ -1,5 +1,6 @@
 """FastAPI service: the MCP endpoint, the owner webhook, the stage screen."""
 import asyncio
+import dataclasses
 import hmac
 import logging
 import sys
@@ -24,6 +25,7 @@ from ahi.channels.meta import MetaChannel
 from ahi.channels.telegram import TelegramChannel
 from ahi.owner import handle_owner
 from ahi.settings import VSettings
+from ahi.tts import VoiceReply, synthesize
 from ahi.tools import Deps
 
 if sys.platform == "win32":
@@ -49,7 +51,7 @@ async def build_deps(s: VSettings, pool) -> Deps:
                                      (s.shop_slug,))).fetchone()
     if row is None:
         raise RuntimeError(f"no venue {s.shop_slug}: run python -m ahi.cli load data/shop.json")
-    key = s.wiro_api_key.get_secret_value() if s.wiro_api_key else "missing"
+    key = s.wiro_credentials() or "missing"
     return Deps(pool=pool, venue_id=row[0],
                 llm=LLM(s, pool, OpenAICompatBackend(s.wiro_base_url, key)),
                 owner_channel=build_channel(s), clock=lambda: datetime.now(IST))
@@ -81,10 +83,21 @@ _owner_lock = asyncio.Lock()  # one owner message at a time, in arrival order
 log = logging.getLogger(__name__)
 
 
+def _deps_for(msg) -> Deps:
+    """A voice note gets its replies spoken too, when the channel can send audio."""
+    deps = app.state.deps
+    key = settings.wiro_credentials()
+    if not (msg.audio_ref and settings.voice_reply and key
+            and hasattr(deps.owner_channel, "send_audio")):
+        return deps
+    return dataclasses.replace(deps, owner_channel=VoiceReply(
+        deps.owner_channel, lambda text: synthesize(text, key)))
+
+
 async def _handle(msg) -> None:
     async with _owner_lock:
         try:
-            await handle_owner(app.state.deps, msg)
+            await handle_owner(_deps_for(msg), msg)
         except Exception:
             log.exception("owner message failed")
 
