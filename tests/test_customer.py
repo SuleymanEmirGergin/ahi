@@ -47,6 +47,7 @@ async def test_discount_goes_to_owner_then_customer_says_yes(deps, fake_llm):
     await handle_owner(deps, txt("evet"))
     await _settle()
     assert out[-1].startswith("Usta onayladı.") and "288.00 TL" in out[-1]
+    assert "yüzde 20 indirimle: toplam" in out[-1]
     await handle_customer(deps, send, "905551112233", "evet")
     assert "Toplam 288.00 TL" in out[-1]
 

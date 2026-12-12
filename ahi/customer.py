@@ -64,8 +64,10 @@ def _items(lines) -> str:
     return ", ".join(f"{ln['qty']} {ln['name']}" for ln in lines)
 
 
-def _offer(q: dict) -> str:
-    return (f"{_items(q['lines'])}: toplam {q['total']} TL. "
+def _offer(q: dict, pct: Decimal | None = None) -> str:
+    # the quote dict has no discount field, so the caller passes the requested pct
+    disc = f", yüzde {pct.normalize():f} indirimle" if pct else ""
+    return (f"{_items(q['lines'])}{disc}: toplam {q['total']} TL. "
             "Onaylıyor musun? Evet ya da hayır yaz.")
 
 
@@ -95,7 +97,7 @@ async def _price(deps: Deps, chat: Chat, send: Send, req: QuoteRequest) -> None:
         await send(q["message"])
     elif q["verdict"] == "ok":
         chat.quote = q
-        await send(_offer(q))
+        await send(_offer(q, req.discount_pct))
     elif q["verdict"] == "needs_owner" and q.get("request_id"):
         await send(f"Yüzde {req.discount_pct.normalize():f} indirim vekâlette yok. "
                    "Ustaya soruyorum, cevap gelince yazarım.")
@@ -118,7 +120,7 @@ async def _await_discount(deps: Deps, chat: Chat, send: Send, req: QuoteRequest,
     async with chat.lock:
         if r["status"] == "approved" and r.get("quote", {}).get("quote_id"):
             chat.quote = r["quote"]
-            await send("Usta onayladı. " + _offer(r["quote"]))
+            await send("Usta onayladı. " + _offer(r["quote"], req.discount_pct))
             return
         await send("Usta bu indirimi onaylamadı." if r["status"] == "denied"
                    else "Usta şu an cevap veremedi.")
